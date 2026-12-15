@@ -299,16 +299,24 @@
     noise(x, 512, 9000, 0.05);
     TEX.kilim = toTexture(c);
 
-    /* flat-weave rug: off-white with a charcoal band */
+    /* flat-weave rug: oatmeal ground with a woven grid and a charcoal band */
     c = canvasOf(512); x = c.getContext("2d");
-    x.fillStyle = "#EAE4D8"; x.fillRect(0, 0, 512, 512);
-    for (i = 0; i < 512; i += 4) { x.fillStyle = "rgba(255,255,255,.10)"; x.fillRect(0, i, 512, 2); }
+    x.fillStyle = "#C6B294"; x.fillRect(0, 0, 512, 512);
+    /* weave: warp and weft lines so the surface reads as wool, not paint */
+    for (i = 0; i < 512; i += 6) {
+      x.fillStyle = "rgba(146,128,102,.34)"; x.fillRect(0, i, 512, 3);
+      x.fillStyle = "rgba(255,250,240,.22)"; x.fillRect(i, 0, 3, 512);
+    }
+    for (i = 0; i < 512; i += 24) {
+      x.fillStyle = "rgba(120,104,82,.16)"; x.fillRect(0, i, 512, 2);
+    }
+    /* charcoal border: a wide outer band and a thin inner rule */
     x.fillStyle = "#3C4247";
-    x.fillRect(0, 0, 512, 10); x.fillRect(0, 502, 512, 10);
-    x.fillRect(0, 0, 10, 512); x.fillRect(502, 0, 10, 512);
-    x.fillRect(0, 52, 512, 3); x.fillRect(0, 457, 512, 3);
-    x.fillRect(52, 0, 3, 512); x.fillRect(457, 0, 3, 512);
-    noise(x, 512, 7000, 0.05);
+    x.fillRect(0, 0, 512, 26); x.fillRect(0, 486, 512, 26);
+    x.fillRect(0, 0, 26, 512); x.fillRect(486, 0, 26, 512);
+    x.fillRect(0, 54, 512, 5); x.fillRect(0, 453, 512, 5);
+    x.fillRect(54, 0, 5, 512); x.fillRect(453, 0, 5, 512);
+    noise(x, 512, 9000, 0.06);
     TEX.flatweave = toTexture(c);
 
     /* plaster wall */
@@ -660,9 +668,9 @@
     mesh(sofa, "a-box", { position: P([0, 0.14, 0]), width: 2.0, height: 0.28, depth: 0.92 }, sofaInfo);
 
     /* ---------- flat-weave rug ---------- */
-    bx(r, [0.7, 0.012, -2.6], [2.1, 0.024, 2.4], {
-      t: "flatweave", r: "1 1", tint: "#D8CEBB",
-      info: ["Rug", "A flat-weave wool rug in bone with a charcoal band. It is larger than the seating group so the sofa and table sit fully on it."]
+    bx(r, [0.7, 0.021, -2.6], [2.1, 0.042, 2.4], {
+      t: "flatweave", r: "1 1",
+      info: ["Rug", "A flat-weave wool rug in oatmeal with a charcoal band and a visible weave. It is deeper than the oak floor so the seating group sits on a defined area."]
     });
 
     /* ---------- low oak coffee table with a vase and a book ---------- */
