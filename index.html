@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Interactive Room - Mobile VR</title>
+<script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
+<style>
+  html, body { margin: 0; height: 100%; background: #0f1720; overflow: hidden;
+    font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif; }
+
+  #design { position: fixed; top: 12px; right: 12px; z-index: 10; width: 196px;
+    background: rgba(18, 27, 36, .84); border: 1px solid rgba(255, 255, 255, .14);
+    border-radius: 12px; padding: 10px; }
+  #design h1 { margin: 0 0 8px; font-size: 12px; letter-spacing: .09em; text-transform: uppercase; color: #cfe0ea; font-weight: 600; }
+  button { display: flex; align-items: center; gap: 9px; width: 100%; margin-bottom: 6px;
+    padding: 9px 10px; border-radius: 9px; border: 1px solid rgba(255, 255, 255, .16);
+    background: rgba(255, 255, 255, .07); color: #eef6fa; font-size: 13px; font-family: inherit; cursor: pointer; }
+  button:last-child { margin-bottom: 0; }
+  button:active { transform: scale(.98); }
+  .dot { width: 12px; height: 12px; border-radius: 3px; flex: none; border: 1px solid rgba(0,0,0,.25); }
+  .ico { width: 14px; text-align: center; opacity: .9; }
+
+  #vrbar { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 10;
+    display: none; gap: 8px; }
+  #vrbar button { width: auto; margin: 0; padding: 11px 16px; background: rgba(18, 27, 36, .9); }
+
+  #status { position: fixed; left: 12px; bottom: 12px; z-index: 10; max-width: 58vw; display: none;
+    padding: 8px 11px; border-radius: 8px; background: rgba(18, 27, 36, .85);
+    border: 1px solid rgba(255,255,255,.12); color: #cfe0ea; font-size: 12px; line-height: 1.4; }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<a-scene id="scene" renderer="antialias: true" background="color: #D9E8F0">
+
+  <!-- room kept from the Week 06 / Assignment 04 work -->
+  <a-box id="floor" position="0 -0.05 -2" width="5" height="0.1" depth="4" color="#D8C2A8"></a-box>
+  <a-box id="backWall" position="0 1.5 -4" width="5" height="3" depth="0.1" color="#7FA8B8"></a-box>
+  <a-box position="-2.5 1.5 -2" width="0.1" height="3" depth="4" color="#C5D0C9"></a-box>
+  <a-box position="2.5 1.5 -2" width="0.1" height="3" depth="4" color="#C5D0C9"></a-box>
+
+  <a-entity id="chair" position="0 0 -2">
+    <a-box class="chairColor" position="0 0.5 0" width="1" height="0.1" depth="1" color="#2E4057"></a-box>
+    <a-box class="chairColor" position="0 1 -0.45" width="1" height="1" depth="0.1" color="#2E4057"></a-box>
+    <a-box position="-0.4 0.25 -0.4" width="0.1" height="0.5" depth="0.1" color="#243244"></a-box>
+    <a-box position="0.4 0.25 -0.4" width="0.1" height="0.5" depth="0.1" color="#243244"></a-box>
+    <a-box position="-0.4 0.25 0.4" width="0.1" height="0.5" depth="0.1" color="#243244"></a-box>
+    <a-box position="0.4 0.25 0.4" width="0.1" height="0.5" depth="0.1" color="#243244"></a-box>
+  </a-entity>
+
+  <a-entity id="rig" position="0 1.6 0">
+    <a-camera id="cam" look-controls wasd-controls="acceleration: 18"></a-camera>
+  </a-entity>
+
+</a-scene>
+
+<div id="design">
+  <h1>Interactive Room</h1>
+  <button onclick="color('#C0392B')"><span class="dot" style="background:#C0392B"></span>Red Chair</button>
+  <button onclick="color('#2C5F8A')"><span class="dot" style="background:#2C5F8A"></span>Blue Chair</button>
+  <button onclick="moveChair(-1.2)"><span class="ico">&#8592;</span>Layout A</button>
+  <button onclick="moveChair(1.2)"><span class="ico">&#8594;</span>Layout B</button>
+  <button onclick="wall('#D8C2A8')"><span class="dot" style="background:#D8C2A8"></span>Beige Wall</button>
+  <button onclick="wall('#7FA88A')"><span class="dot" style="background:#7FA88A"></span>Green Wall</button>
+  <button onclick="resetRoom()"><span class="ico">&#8635;</span>Reset</button>
+  <button onclick="enterVR()"><span class="ico">&#128250;</span>Enter VR</button>
+</div>
+
+<div id="vrbar">
+  <button onclick="recenter()"><span class="ico">&#8634;</span>Recenter</button>
+  <button onclick="exitVR()"><span class="ico">&#10005;</span>Exit VR</button>
+</div>
+
+<div id="status"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var THREE = AFRAME.THREE;
+  var DEG = Math.PI / 180;
+
+  var sceneEl = document.getElementById("scene");
+  var camEl = document.getElementById("cam");
+  var chairEl = document.getElementById("chair");
+  var wallEl = document.getElementById("backWall");
+  var designPanel = document.getElementById("design");
+  var vrBar = document.getElementById("vrbar");
+  var statusEl = document.getElementById("status");
+
+  // the room as it loads: navy chair, centred, teal back wall
+  var ORIGINAL = { chair: "#2E4057", x: 0, wall: "#7FA8B8" };
+
+  function say(msg) {
+    statusEl.textContent = msg || "";
+    statusEl.style.display = msg ? "block" : "none";
+  }
+
+  /* ---------- design controls ---------- */
+
+  window.color = function (c) {
+    document.querySelectorAll(".chairColor").forEach(function (el) {
+      el.setAttribute("color", c);
+    });
+  };
+
+  window.moveChair = function (x) {
+    chairEl.setAttribute("position", { x: x, y: 0, z: -2 });
+  };
+
+  window.wall = function (c) {
+    wallEl.setAttribute("color", c);
+  };
+
+  window.resetRoom = function () {
+    window.color(ORIGINAL.chair);
+    window.moveChair(ORIGINAL.x);
+    window.wall(ORIGINAL.wall);
+    say("Room reset: original chair colour, centred position and wall.");
+  };
+
+  /* ---------- stereoscopic rendering ---------- */
+
+  var renderer = null;
+  var stereo = null;
+  var originalRender = null;
+  var size = null;
+  var vrActive = false;
+
+  function setupStereo() {
+    renderer = sceneEl.renderer;
+    if (!renderer) return;
+    size = new THREE.Vector2();
+    stereo = new THREE.StereoCamera();
+    stereo.eyeSep = 0.064;   // 64 mm between the two virtual eyes
+    stereo.aspect = 0.5;     // each eye sees half of the display
+    originalRender = renderer.render.bind(renderer);
+
+    renderer.render = function (scene, camera) {
+      if (!vrActive) {
+        originalRender(scene, camera);
+        return;
+      }
+      stereo.update(camera);
+      renderer.getSize(size);
+      var w = Math.floor(size.x / 2);
+      var h = size.y;
+
+      renderer.setScissorTest(true);
+
+      renderer.setViewport(0, 0, w, h);
+      renderer.setScissor(0, 0, w, h);
+      originalRender(scene, stereo.cameraL);
+
+      renderer.setViewport(w, 0, w, h);
+      renderer.setScissor(w, 0, w, h);
+      originalRender(scene, stereo.cameraR);
+
+      renderer.setScissorTest(false);
+      renderer.setViewport(0, 0, size.x, size.y);
+    };
+  }
+
+  if (sceneEl.hasLoaded) {
+    setupStereo();
+  } else {
+    sceneEl.addEventListener("loaded", setupStereo);
+  }
+
+  /* ---------- phone orientation ---------- */
+
+  var zee = new THREE.Vector3(0, 0, 1);
+  var euler = new THREE.Euler();
+  var q0 = new THREE.Quaternion();
+  var q1 = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5)); // -90 deg about X
+  var reference = null;
+  var firstReading = true;
+  var listening = false;
+  var savedQuat = null;
+
+  function screenAngle() {
+    if (screen.orientation && typeof screen.orientation.angle === "number") {
+      return screen.orientation.angle;
+    }
+    return window.orientation || 0;
+  }
+
+  function onOrientation(event) {
+    if (event.alpha === null || event.beta === null || event.gamma === null) return;
+
+    var alpha = event.alpha || 0;
+    var beta = event.beta || 0;
+    var gamma = event.gamma || 0;
+    var orient = screenAngle() * DEG;
+
+    euler.set(beta * DEG, alpha * DEG, -gamma * DEG, "YXZ");
+    var q = new THREE.Quaternion().setFromEuler(euler);
+    q.multiply(q1);
+    q.multiply(q0.setFromAxisAngle(zee, -orient));
+
+    if (firstReading || !reference) {
+      reference = q.clone();
+      firstReading = false;
+    }
+
+    var out = reference.clone().invert().multiply(q);
+    camEl.object3D.quaternion.copy(out);
+  }
+
+  /* ---------- VR buttons ---------- */
+
+  window.enterVR = async function () {
+    if (!window.isSecureContext) {
+      say("Sensor permission needs the HTTPS link on GitHub Pages, not a local file.");
+      return;
+    }
+
+    if (typeof window.DeviceOrientationEvent === "undefined") {
+      say("This browser reports no motion sensor, so only the stereo view is available.");
+    }
+
+    if (typeof DeviceOrientationEvent !== "undefined" &&
+        typeof DeviceOrientationEvent.requestPermission === "function") {
+      try {
+        var answer = await DeviceOrientationEvent.requestPermission();
+        if (answer !== "granted") {
+          say("Motion access was denied, so normal mode stays on.");
+          return;
+        }
+      } catch (err) {
+        say("Motion permission failed: " + err.message);
+        return;
+      }
+    }
+
+    if (!stereo) setupStereo();
+
+    savedQuat = camEl.object3D.quaternion.clone();
+    camEl.removeAttribute("look-controls");
+    camEl.removeAttribute("wasd-controls");
+
+    reference = null;
+    firstReading = true;
+    vrActive = true;
+
+    window.addEventListener("deviceorientation", onOrientation, true);
+    listening = true;
+
+    designPanel.classList.add("hidden");
+    vrBar.style.display = "flex";
+    say("VR mode on. Hold the phone horizontally and use Recenter to set the view direction.");
+  };
+
+  window.recenter = function () {
+    reference = null;
+    firstReading = true;
+    say("View recentred.");
+  };
+
+  window.exitVR = function () {
+    vrActive = false;
+
+    if (listening) {
+      window.removeEventListener("deviceorientation", onOrientation, true);
+      listening = false;
+    }
+
+    if (savedQuat) {
+      camEl.object3D.quaternion.copy(savedQuat);
+    }
+
+    camEl.setAttribute("look-controls", "");
+    camEl.setAttribute("wasd-controls", "acceleration: 18");
+
+    vrBar.style.display = "none";
+    designPanel.classList.remove("hidden");
+    say("");
+  };
+})();
+</script>
+</body>
+</html>
