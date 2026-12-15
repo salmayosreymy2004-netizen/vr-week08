@@ -9,7 +9,7 @@
   html, body { margin: 0; height: 100%; background: #0f1720; overflow: hidden;
     font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif; }
 
-  #design { position: fixed; top: 12px; right: 12px; z-index: 10; width: 196px;
+  #design { position: fixed; top: 12px; right: 12px; z-index: 100; width: 196px;
     background: rgba(18, 27, 36, .84); border: 1px solid rgba(255, 255, 255, .14);
     border-radius: 12px; padding: 10px; }
   #design h1 { margin: 0 0 8px; font-size: 12px; letter-spacing: .09em; text-transform: uppercase; color: #cfe0ea; font-weight: 600; }
@@ -21,20 +21,21 @@
   .dot { width: 12px; height: 12px; border-radius: 3px; flex: none; border: 1px solid rgba(0,0,0,.25); }
   .ico { width: 14px; text-align: center; opacity: .9; }
 
-  #vrbar { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 10;
+  #vrbar { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 100;
     display: none; gap: 8px; }
   #vrbar button { width: auto; margin: 0; padding: 11px 16px; background: rgba(18, 27, 36, .9); }
 
-  #status { position: fixed; left: 12px; bottom: 12px; z-index: 10; max-width: 58vw; display: none;
+  #status { position: fixed; left: 12px; bottom: 12px; z-index: 100; max-width: 58vw; display: none;
     padding: 8px 11px; border-radius: 8px; background: rgba(18, 27, 36, .85);
     border: 1px solid rgba(255,255,255,.12); color: #cfe0ea; font-size: 12px; line-height: 1.4; }
 
   .hidden { display: none !important; }
+  .a-enter-vr, .a-enter-ar { display: none !important; }
 </style>
 </head>
 <body>
 
-<a-scene id="scene" renderer="antialias: true" background="color: #D9E8F0">
+<a-scene id="scene" renderer="antialias: true" background="color: #D9E8F0" vr-mode-ui="enabled: false">
 
   <!-- room kept from the Week 06 / Assignment 04 work -->
   <a-box id="floor" position="0 -0.05 -2" width="5" height="0.1" depth="4" color="#D8C2A8"></a-box>
