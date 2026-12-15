@@ -1,0 +1,1302 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>The Room - Interactive Interior - Week 08</title>
+<meta name="room-revision" content="5">
+<script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0c1014;
+    font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+  #ui { position: fixed; inset: 0; z-index: 10; pointer-events: none; }
+  .card { pointer-events: auto; background: rgba(13, 18, 23, .74);
+    -webkit-backdrop-filter: blur(16px) saturate(120%); backdrop-filter: blur(16px) saturate(120%);
+    border: 1px solid rgba(255, 255, 255, .13); border-radius: 16px;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, .45); color: #eef3f7; }
+
+  #panel { position: absolute; top: 18px; left: 18px; width: 296px; padding: 18px 18px 14px; }
+  .eyebrow { font-size: 9.5px; letter-spacing: .24em; text-transform: uppercase; color: #93a6b4; }
+  #panel h1 { margin: 7px 0 3px; font-family: Georgia, "Iowan Old Style", "Times New Roman", serif;
+    font-size: 27px; font-weight: 400; letter-spacing: .01em; color: #f8f3ea; }
+  #panel .sub { font-size: 11.5px; color: #9fb0bd; line-height: 1.45; }
+
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin: 15px 0 12px; }
+  .seg button { display: block; text-align: left; padding: 9px 10px 8px; border-radius: 10px; cursor: pointer;
+    border: 1px solid rgba(255, 255, 255, .16); background: rgba(255, 255, 255, .05); color: #dce6ee;
+    font: inherit; font-size: 12px; line-height: 1.25; transition: background .18s, border-color .18s, transform .1s; }
+  .seg button b { display: block; font-size: 12.5px; font-weight: 600; color: #fff; }
+  .seg button span { display: block; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: #8fa2b0; margin-top: 2px; }
+  .seg button:hover { background: rgba(255, 255, 255, .1); }
+  .seg button:active { transform: scale(.985); }
+  .seg button.active { background: linear-gradient(180deg, rgba(214, 178, 128, .28), rgba(214, 178, 128, .14));
+    border-color: rgba(226, 195, 150, .75); box-shadow: inset 0 0 0 1px rgba(226, 195, 150, .25); }
+  .seg button.active span { color: #e6cba4; }
+
+  .rule { height: 1px; background: rgba(255, 255, 255, .1); margin: 12px 0 10px; }
+  .legend { display: flex; gap: 9px; align-items: flex-start; font-size: 11px; color: #9fb0bd; line-height: 1.45; }
+  .legend i { flex: none; width: 15px; height: 15px; margin-top: 1px; border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, .45); display: grid; place-items: center; font-style: normal;
+    font-size: 9px; color: #cfdae3; }
+
+  #tools { position: absolute; left: 18px; bottom: 18px; display: flex; align-items: center; gap: 16px; padding: 11px 14px; }
+  .group { display: flex; align-items: center; gap: 8px; }
+  .group > .lab { font-size: 9px; letter-spacing: .18em; text-transform: uppercase; color: #8fa2b0; }
+  .swatches { display: flex; gap: 6px; }
+  .sw { width: 21px; height: 21px; border-radius: 50%; cursor: pointer; padding: 0;
+    border: 1px solid rgba(255, 255, 255, .38); box-shadow: 0 1px 4px rgba(0, 0, 0, .4); transition: transform .12s; }
+  .sw:hover { transform: translateY(-1px); }
+  .sw.active { box-shadow: 0 0 0 2px rgba(13, 18, 23, .9), 0 0 0 3.5px rgba(240, 220, 190, .85); }
+  .btn { padding: 8px 12px; border-radius: 9px; cursor: pointer; font: inherit; font-size: 11.5px;
+    border: 1px solid rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .06); color: #e6eef5; }
+  .btn:hover { background: rgba(255, 255, 255, .12); }
+  .btn.primary { border-color: rgba(226, 195, 150, .7); background: rgba(214, 178, 128, .22); color: #f6ead8; }
+
+  #info { position: absolute; right: 18px; bottom: 18px; width: 288px; padding: 15px 17px 14px; display: none; }
+  #info .kicker { font-size: 9px; letter-spacing: .2em; text-transform: uppercase; color: #93a6b4; }
+  #info h2 { margin: 5px 0 5px; font-family: Georgia, "Times New Roman", serif; font-weight: 400;
+    font-size: 19px; color: #f8f3ea; }
+  #info p { margin: 0; font-size: 11.5px; line-height: 1.55; color: #b9c6d0; }
+  #info .x { position: absolute; top: 8px; right: 10px; border: 0; background: none; color: #8fa2b0;
+    font-size: 16px; cursor: pointer; padding: 4px; line-height: 1; }
+  #info .x:hover { color: #fff; }
+
+  #status { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); padding: 8px 14px;
+    border-radius: 999px; background: rgba(13, 18, 23, .8); border: 1px solid rgba(255, 255, 255, .12);
+    color: #d6e1e9; font-size: 11.5px; display: none; white-space: nowrap; }
+
+  #vrbar { position: absolute; right: 18px; bottom: 18px; display: none; gap: 8px; pointer-events: auto; }
+  #vrbar .btn { background: rgba(13, 18, 23, .85); padding: 11px 16px; font-size: 12.5px; }
+
+  .hidden { display: none !important; }
+  .a-enter-vr, .a-enter-ar { display: none !important; }
+
+  @media (max-width: 720px) {
+    #panel { top: 10px; left: 10px; right: 10px; width: auto; padding: 13px 14px 11px; }
+    #panel h1 { font-size: 21px; }
+    #tools { left: 10px; right: 10px; bottom: 10px; gap: 12px; padding: 9px 10px; flex-wrap: wrap; }
+    #info { right: 10px; left: 10px; width: auto; bottom: 74px; }
+    #status { bottom: 84px; font-size: 10.5px; white-space: normal; max-width: 78vw; text-align: center; }
+  }
+</style>
+</head>
+<body>
+
+<a-scene id="scene"
+         renderer="antialias: true; colorManagement: true; shadowMapType: PCFSoftShadowMap; toneMapping: ACESFilmic; exposure: 1.05"
+         background="color: #0c1014"
+         cursor="rayOrigin: mouse"
+         raycaster="objects: .clickable; interval: 60"
+         vr-mode-ui="enabled: false"
+         loading-screen="enabled: false">
+
+  <a-entity id="roomA"></a-entity>
+  <a-entity id="roomB" visible="false"></a-entity>
+
+  <a-entity id="rig" position="0.3 1.55 1.05" rotation="0 4 0">
+    <a-camera id="cam" position="0 0 0" fov="62" look-controls="pointerLockEnabled: false" wasd-controls="acceleration: 16"></a-camera>
+  </a-entity>
+</a-scene>
+
+<div id="ui">
+  <div id="panel" class="card">
+    <div class="eyebrow">Week 08 &middot; Interactive Interior</div>
+    <h1>The Room</h1>
+    <div class="sub">Two furnishing schemes, one space. Switch between them, and click anything in the room to read about it.</div>
+    <div class="seg">
+      <button id="btnA" class="active" onclick="setDesign('A')"><b>Design A</b><span>Mid-century</span></button>
+      <button id="btnB" onclick="setDesign('B')"><b>Design B</b><span>Japandi</span></button>
+    </div>
+    <div class="rule"></div>
+    <div class="legend"><i>&#9678;</i><div>Click a sofa, rug, lamp or plant to see what it is and why it is there.</div></div>
+  </div>
+
+  <div id="tools" class="card">
+    <div class="group"><span class="lab">Chair</span>
+      <div class="swatches">
+        <button class="sw active" style="background:#B5533C" title="Rust" onclick="setChair('#B5533C', this)"></button>
+        <button class="sw" style="background:#2E4057" title="Navy" onclick="setChair('#2E4057', this)"></button>
+        <button class="sw" style="background:#6B7A55" title="Olive" onclick="setChair('#6B7A55', this)"></button>
+      </div>
+    </div>
+    <div class="group"><span class="lab">Wall</span>
+      <div class="swatches">
+        <button class="sw active" style="background:#B5533C" title="Clay" onclick="setWall('#B5533C', this)"></button>
+        <button class="sw" style="background:#D8C2A8" title="Sand" onclick="setWall('#D8C2A8', this)"></button>
+        <button class="sw" style="background:#3F4A52" title="Slate" onclick="setWall('#3F4A52', this)"></button>
+      </div>
+    </div>
+    <button class="btn" onclick="resetRoom()">Reset</button>
+    <button class="btn primary" onclick="enterVR()">Enter VR</button>
+  </div>
+
+  <div id="info" class="card">
+    <button class="x" onclick="hideInfo()">&#10005;</button>
+    <div class="kicker">In the room</div>
+    <h2 id="infoName"></h2>
+    <p id="infoText"></p>
+  </div>
+
+  <div id="status"></div>
+
+  <div id="vrbar">
+    <button class="btn" onclick="recenter()">Recenter</button>
+    <button class="btn" onclick="exitVR()">Exit VR</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var THREE = AFRAME.THREE;
+  var DEG = Math.PI / 180;
+  var sceneEl = document.getElementById("scene");
+  var roomA = document.getElementById("roomA");
+  var roomB = document.getElementById("roomB");
+  var rigEl = document.getElementById("rig");
+  var camEl = document.getElementById("cam");
+  var panelEl = document.getElementById("panel");
+  var toolsEl = document.getElementById("tools");
+  var infoEl = document.getElementById("info");
+  var statusEl = document.getElementById("status");
+  var vrBar = document.getElementById("vrbar");
+
+  /* =====================================================================
+     1. SURFACES
+     Everything is drawn into small canvases at load: floorboards, walnut
+     and oak grain, fabric, the kilim rug, the prints on the wall and the
+     sky behind each window. No image files, so the page is one document.
+     ===================================================================== */
+
+  var TEX = {};
+
+  function canvasOf(size) {
+    var c = document.createElement("canvas");
+    c.width = size; c.height = size;
+    return c;
+  }
+
+  function toTexture(canvas) {
+    var t = new THREE.CanvasTexture(canvas);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.anisotropy = 8;
+    return t;
+  }
+
+  function noise(ctx, size, amount, alpha) {
+    for (var i = 0; i < amount; i++) {
+      var x = Math.random() * size, y = Math.random() * size;
+      var a = (Math.random() - 0.5) * alpha;
+      ctx.fillStyle = a > 0 ? "rgba(255,255,255," + a + ")" : "rgba(0,0,0," + (-a) + ")";
+      ctx.fillRect(x, y, 1 + Math.random() * 2, 1 + Math.random() * 2);
+    }
+  }
+
+  function makeTextures() {
+    var c, x, y, i, g;
+
+    /* terracotta floor tiles */
+    c = canvasOf(512); x = c.getContext("2d");
+    x.fillStyle = "#B98462"; x.fillRect(0, 0, 512, 512);
+    for (var ty = 0; ty < 4; ty++) {
+      for (var tx = 0; tx < 4; tx++) {
+        var shade = 168 + Math.random() * 26;
+        x.fillStyle = "rgb(" + Math.round(shade) + "," + Math.round(shade * 0.70) + "," + Math.round(shade * 0.55) + ")";
+        x.fillRect(tx * 128 + 3, ty * 128 + 3, 122, 122);
+        x.fillStyle = "rgba(255,255,255,.05)";
+        x.fillRect(tx * 128 + 3, ty * 128 + 3, 122, 6);
+      }
+    }
+    noise(x, 512, 5000, 0.05);
+    TEX.terracotta = toTexture(c);
+
+    /* light oak boards */
+    c = canvasOf(512); x = c.getContext("2d");
+    x.fillStyle = "#D9C7A8"; x.fillRect(0, 0, 512, 512);
+    for (i = 0; i < 8; i++) {
+      y = i * 64;
+      x.fillStyle = i % 2 ? "#D3BF9D" : "#DDCCAE";
+      x.fillRect(0, y, 512, 62);
+      x.strokeStyle = "rgba(120,95,65,.30)"; x.lineWidth = 2;
+      x.beginPath(); x.moveTo(0, y + 63); x.lineTo(512, y + 63); x.stroke();
+      for (var k = 0; k < 7; k++) {
+        x.strokeStyle = "rgba(150,120,85," + (0.05 + Math.random() * 0.07) + ")";
+        x.lineWidth = 1 + Math.random();
+        x.beginPath();
+        var yy = y + 6 + Math.random() * 50;
+        x.moveTo(0, yy);
+        x.bezierCurveTo(170, yy + (Math.random() - 0.5) * 12, 340, yy + (Math.random() - 0.5) * 12, 512, yy + (Math.random() - 0.5) * 8);
+        x.stroke();
+      }
+    }
+    noise(x, 512, 3000, 0.04);
+    TEX.oak = toTexture(c);
+
+    /* light oak furniture veneer: faint lengthwise grain, no floorboard joints */
+    c = canvasOf(512); x = c.getContext("2d");
+    x.fillStyle = "#CAB18D"; x.fillRect(0,0,512,512);
+    for (i=0;i<115;i++) {
+      y=Math.random()*512; x.lineWidth=0.6+Math.random()*1.2;
+      x.strokeStyle="rgba(114,85,53,"+(0.04+Math.random()*0.15)+")";
+      x.beginPath(); x.moveTo(0,y); x.bezierCurveTo(155,y+6*Math.sin(i),321,y-11*Math.cos(i),512,y+4*Math.sin(i)); x.stroke();
+    }
+    noise(x,512,6400,.07); TEX.veneer=toTexture(c);
+
+    /* dark walnut */
+    c = canvasOf(512); x = c.getContext("2d");
+    g = x.createLinearGradient(0, 0, 512, 0);
+    g.addColorStop(0, "#5B3A27"); g.addColorStop(0.5, "#6B4630"); g.addColorStop(1, "#54341F");
+    x.fillStyle = g; x.fillRect(0, 0, 512, 512);
+    for (i = 0; i < 90; i++) {
+      x.strokeStyle = "rgba(30,16,8," + (0.04 + Math.random() * 0.1) + ")";
+      x.lineWidth = 0.6 + Math.random() * 2.4;
+      x.beginPath();
+      var xx = Math.random() * 512;
+      x.moveTo(xx, 0);
+      x.bezierCurveTo(xx + (Math.random() - 0.5) * 26, 170, xx + (Math.random() - 0.5) * 26, 340, xx + (Math.random() - 0.5) * 18, 512);
+      x.stroke();
+    }
+    noise(x, 512, 2600, 0.035);
+    TEX.walnut = toTexture(c);
+
+    /* cream linen */
+    c = canvasOf(256); x = c.getContext("2d");
+    x.fillStyle = "#EFE6D5"; x.fillRect(0, 0, 256, 256);
+    for (i = 0; i < 256; i += 3) {
+      x.fillStyle = "rgba(255,255,255,.16)"; x.fillRect(0, i, 256, 1);
+      x.fillStyle = "rgba(150,132,105,.10)"; x.fillRect(i, 0, 1, 256);
+    }
+    noise(x, 256, 1800, 0.05);
+    TEX.linen = toTexture(c);
+
+    /* charcoal wool */
+    c = canvasOf(256); x = c.getContext("2d");
+    x.fillStyle = "#3C4247"; x.fillRect(0, 0, 256, 256);
+    for (i = 0; i < 256; i += 2) {
+      x.fillStyle = "rgba(255,255,255,.05)"; x.fillRect(0, i, 256, 1);
+      x.fillStyle = "rgba(0,0,0,.12)"; x.fillRect(i, 0, 1, 256);
+    }
+    noise(x, 256, 2400, 0.05);
+    TEX.wool = toTexture(c);
+
+    /* kilim rug: terracotta and cream, with a woven border */
+    c = canvasOf(512); x = c.getContext("2d");
+    x.fillStyle = "#E8DAC2"; x.fillRect(0, 0, 512, 512);
+    x.fillStyle = "#B5533C"; x.fillRect(0, 0, 512, 26); x.fillRect(0, 486, 512, 26);
+    x.fillRect(0, 0, 26, 512); x.fillRect(486, 0, 26, 512);
+    x.fillStyle = "#8E3F2C";
+    x.fillRect(10, 10, 492, 6); x.fillRect(10, 496, 492, 6);
+    x.fillRect(10, 10, 6, 492); x.fillRect(496, 10, 6, 492);
+    x.fillRect(26, 26, 460, 3); x.fillRect(26, 483, 460, 3);
+    x.fillRect(26, 26, 3, 460); x.fillRect(483, 26, 3, 460);
+    for (var row = 0; row < 5; row++) {
+      for (var col = 0; col < 6; col++) {
+        var cx = 62 + col * 78, cy2 = 70 + row * 78;
+        x.fillStyle = (row + col) % 2 ? "#B5533C" : "#C9743F";
+        x.beginPath();
+        x.moveTo(cx, cy2 - 26); x.lineTo(cx + 26, cy2); x.lineTo(cx, cy2 + 26); x.lineTo(cx - 26, cy2);
+        x.closePath(); x.fill();
+        x.fillStyle = "#E8DAC2";
+        x.beginPath();
+        x.moveTo(cx, cy2 - 11); x.lineTo(cx + 11, cy2); x.lineTo(cx, cy2 + 11); x.lineTo(cx - 11, cy2);
+        x.closePath(); x.fill();
+        x.fillStyle = "#8E3F2C";
+        x.beginPath();
+        x.moveTo(cx, cy2 - 5); x.lineTo(cx + 5, cy2); x.lineTo(cx, cy2 + 5); x.lineTo(cx - 5, cy2);
+        x.closePath(); x.fill();
+      }
+    }
+    noise(x, 512, 9000, 0.05);
+    TEX.kilim = toTexture(c);
+
+    /* flat-weave rug: oatmeal ground with a woven grid and a charcoal band */
+    c = canvasOf(512); x = c.getContext("2d");
+    x.fillStyle = "#C6B294"; x.fillRect(0, 0, 512, 512);
+    /* weave: warp and weft lines so the surface reads as wool, not paint */
+    for (i = 0; i < 512; i += 6) {
+      x.fillStyle = "rgba(146,128,102,.34)"; x.fillRect(0, i, 512, 3);
+      x.fillStyle = "rgba(255,250,240,.22)"; x.fillRect(i, 0, 3, 512);
+    }
+    for (i = 0; i < 512; i += 24) {
+      x.fillStyle = "rgba(120,104,82,.16)"; x.fillRect(0, i, 512, 2);
+    }
+    /* charcoal border: a wide outer band and a thin inner rule */
+    x.fillStyle = "#3C4247";
+    x.fillRect(0, 0, 512, 26); x.fillRect(0, 486, 512, 26);
+    x.fillRect(0, 0, 26, 512); x.fillRect(486, 0, 26, 512);
+    x.fillRect(0, 54, 512, 5); x.fillRect(0, 453, 512, 5);
+    x.fillRect(54, 0, 5, 512); x.fillRect(453, 0, 5, 512);
+    noise(x, 512, 9000, 0.06);
+    TEX.flatweave = toTexture(c);
+
+    /* bone boucle upholstery: looped pile, no directional banding */
+    c = canvasOf(256); x = c.getContext("2d");
+    x.fillStyle = "#EFE7D7"; x.fillRect(0, 0, 256, 256);
+    for (i = 0; i < 2200; i++) {
+      var px = Math.random() * 256, py = Math.random() * 256, pr = 1 + Math.random() * 2.4;
+      x.strokeStyle = Math.random() < 0.5 ? "rgba(255,252,243,.28)" : "rgba(166,152,130,.20)";
+      x.lineWidth = 0.8 + Math.random() * 1.0;
+      x.beginPath(); x.arc(px, py, pr, 0, 6.3); x.stroke();
+    }
+    noise(x, 256, 1400, 0.03);
+    TEX.boucle = toTexture(c);
+
+    /* flat oak for the sofa frame: clean lengthwise grain, no plank joints */
+    c = canvasOf(512); x = c.getContext("2d");
+    x.fillStyle = "#CAB18D"; x.fillRect(0, 0, 512, 512);
+    for (i = 0; i < 64; i++) {
+      y = Math.random() * 512;
+      x.strokeStyle = "rgba(128,99,64," + (0.03 + Math.random() * 0.07) + ")";
+      x.lineWidth = 0.7 + Math.random() * 1.1;
+      x.beginPath(); x.moveTo(0, y);
+      x.bezierCurveTo(170, y + (Math.random() - 0.5) * 6, 340, y + (Math.random() - 0.5) * 6, 512, y + (Math.random() - 0.5) * 4);
+      x.stroke();
+    }
+    noise(x, 512, 2800, 0.035);
+    TEX.oakflat = toTexture(c);
+
+    /* plaster wall */
+    c = canvasOf(256); x = c.getContext("2d");
+    x.fillStyle = "#EFE7DA"; x.fillRect(0, 0, 256, 256);
+    for (i = 0; i < 240; i++) {
+      x.fillStyle = "rgba(180,165,145," + (Math.random() * 0.05) + ")";
+      x.beginPath(); x.arc(Math.random() * 256, Math.random() * 256, 1 + Math.random() * 5, 0, 6.3); x.fill();
+    }
+    noise(x, 256, 7200, .11);
+    TEX.plaster = toTexture(c);
+
+    /* print for design A: warm abstract */
+    c = canvasOf(512); x = c.getContext("2d");
+    x.fillStyle = "#F2E7D5"; x.fillRect(0, 0, 512, 512);
+    x.fillStyle = "#B5533C"; x.beginPath(); x.arc(210, 250, 120, 0, 6.3); x.fill();
+    x.fillStyle = "#C98A4B"; x.fillRect(250, 120, 190, 300);
+    x.fillStyle = "#8E3F2C"; x.beginPath(); x.arc(360, 340, 74, 0, 6.3); x.fill();
+    x.strokeStyle = "#3A2A22"; x.lineWidth = 6;
+    x.beginPath(); x.moveTo(90, 430); x.lineTo(430, 430); x.stroke();
+    TEX.printA = toTexture(c);
+
+    /* print for design B: single brush line */
+    c = canvasOf(512); x = c.getContext("2d");
+    x.fillStyle = "#F4F1EA"; x.fillRect(0, 0, 512, 512);
+    x.strokeStyle = "#3C4247"; x.lineWidth = 9; x.lineCap = "round";
+    x.beginPath(); x.moveTo(120, 360);
+    x.bezierCurveTo(210, 120, 320, 400, 396, 170);
+    x.stroke();
+    x.fillStyle = "#B9A98D"; x.beginPath(); x.arc(150, 190, 22, 0, 6.3); x.fill();
+    TEX.printB = toTexture(c);
+
+    /* dusk sky for the window in A */
+    c = canvasOf(256); x = c.getContext("2d");
+    g = x.createLinearGradient(0, 0, 0, 256);
+    g.addColorStop(0, "#8FA9C4"); g.addColorStop(0.45, "#E9B98A"); g.addColorStop(1, "#F6D9AE");
+    x.fillStyle = g; x.fillRect(0, 0, 256, 256);
+    x.fillStyle = "rgba(255,236,200,.85)"; x.beginPath(); x.arc(180, 150, 26, 0, 6.3); x.fill();
+    x.fillStyle = "rgba(120,110,105,.35)";
+    for (i = 0; i < 5; i++) { x.fillRect(0, 196 + i * 12, 256, 5 + i); }
+    TEX.skyA = toTexture(c);
+
+    /* daylight sky for the window in B */
+    c = canvasOf(256); x = c.getContext("2d");
+    g = x.createLinearGradient(0, 0, 0, 256);
+    g.addColorStop(0, "#BFDCF2"); g.addColorStop(0.7, "#E6F1FA"); g.addColorStop(1, "#F4F7F6");
+    x.fillStyle = g; x.fillRect(0, 0, 256, 256);
+    for (i = 0; i < 9; i++) {
+      var cx = 24 + ((i * 97) % 210), cy = 26 + ((i * 53) % 96), cr = 16 + ((i * 29) % 30);
+      var rg = x.createRadialGradient(cx, cy, 0, cx, cy, cr);
+      rg.addColorStop(0, "rgba(255,255,255,.42)"); rg.addColorStop(1, "rgba(255,255,255,0)");
+      x.fillStyle = rg; x.beginPath(); x.arc(cx, cy, cr, 0, 6.3); x.fill();
+    }
+    TEX.skyB = toTexture(c);
+  }
+
+  /* =====================================================================
+     2. BUILDING BLOCKS
+     A few small helpers so the furniture reads like furniture: a mesh
+     helper, plus cushions and legs that are built the way real ones look
+     (a soft slab with rounded edges, a leg that tapers to the floor).
+     ===================================================================== */
+
+  function P(a) { return a[0] + " " + a[1] + " " + a[2]; }
+
+  function mesh(parent, tag, attrs, look) {
+    var e = document.createElement(tag);
+    for (var k in attrs) if (attrs[k] !== undefined && attrs[k] !== null) e.setAttribute(k, attrs[k]);
+    if (look.t) {
+      var spec = look.t + "|" + (look.r || "1 1");
+      if (look.tint) spec += "|tint:" + look.tint;
+      else if (look.glow) spec += "|glow";
+      e.setAttribute("tex", spec);
+      e.setAttribute("color", "#ffffff");
+    } else if (look.emissive) {
+      e.setAttribute("material", "color: " + (look.c || "#ffffff") + "; emissive: " + look.emissive +
+        "; emissiveIntensity: " + (look.ei === undefined ? 1 : look.ei) + "; roughness: " + (look.rough === undefined ? 0.8 : look.rough));
+    } else if (look.c) {
+      e.setAttribute("color", look.c);
+    } else {
+      e.setAttribute("material", "transparent: true; opacity: 0; depthWrite: false");
+    }
+    if (tag !== "a-light") {
+      var sh = "cast: true; receive: true";
+      if (look.shadow === "receive") sh = "receive: true; cast: false";
+      if (look.shadow === false || (!look.t && !look.c && !look.emissive)) sh = "cast: false; receive: true";
+      e.setAttribute("shadow", sh);
+    }
+    if (look.info) {
+      e.setAttribute("class", "clickable");
+      e.setAttribute("data-name", look.info[0]);
+      e.setAttribute("data-info", look.info[1]);
+    }
+    parent.appendChild(e);
+    return e;
+  }
+
+  function bx(parent, pos, size, look, rot) {
+    return mesh(parent, "a-box",
+      { position: P(pos), width: size[0], height: size[1], depth: size[2], rotation: rot }, look);
+  }
+
+  function cy(parent, pos, look, o, rot) {
+    var tapered = (o.rt !== undefined || o.rb !== undefined);
+    var a = { position: P(pos), rotation: rot, height: o.h };
+    if (tapered) {
+      a["radius-top"] = o.rt === undefined ? 0.01 : o.rt;
+      a["radius-bottom"] = o.rb === undefined ? 0.01 : o.rb;
+      a["segments-radial"] = o.seg || 20;
+      a["open-ended"] = o.open ? "true" : "false";
+    } else {
+      a.radius = o.r;
+      a["segments-radial"] = o.seg || 20;
+    }
+    if (o.scale) a.scale = o.scale;
+    return mesh(parent, tapered ? "a-cone" : "a-cylinder", a, look);
+  }
+
+  function sp(parent, pos, look, o, rot) {
+    return mesh(parent, "a-sphere", {
+      position: P(pos), rotation: rot, radius: o.r || 0.5,
+      segmentsWidth: o.sw || 18, segmentsHeight: o.sh || 12,
+      scale: o.scale
+    }, look);
+  }
+
+  /* a cushion: a slab with a slightly smaller second slab on top, so the
+     seam catches the light the way a filled cushion does */
+  function cushion(parent, pos, size, look, rot) {
+    var g = document.createElement("a-entity");
+    g.setAttribute("position", P(pos));
+    if (rot) g.setAttribute("rotation", rot);
+    parent.appendChild(g);
+    bx(g, [0, 0, 0], size, look);
+    bx(g, [0, size[1] * 0.32, 0], [size[0] * 0.97, size[1] * 0.52, size[2] * 0.97], look);
+    return g;
+  }
+
+  /* an upholstered slab: a core box with rounded top edges and rounded
+     corners, so a cushion reads as filled fabric rather than a stacked box */
+  function softbox(parent, pos, size, look, rot) {
+    var g = detailGroup(parent, pos, rot);
+    var w = size[0], h = size[1], d = size[2];
+    var r = Math.min(h * 0.5, Math.min(w, d) * 0.22);
+    var core = h - r;
+    bx(g, [0, -r * 0.5, 0], [w - 2 * r, core, d - 2 * r], look);
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (k) {
+      cy(g, [k[0] * (w * 0.5 - r), -r * 0.5, k[1] * (d * 0.5 - r)], look, { r: r, h: core, seg: 12 });
+      sp(g, [k[0] * (w * 0.5 - r), h * 0.5 - r, k[1] * (d * 0.5 - r)], look, { r: r, sw: 10, sh: 8 });
+    });
+    [-1, 1].forEach(function (k) {
+      cy(g, [0, h * 0.5 - r, k * (d * 0.5 - r)], look, { r: r, h: w - 2 * r, seg: 12 }, "0 0 90");
+      cy(g, [k * (w * 0.5 - r), h * 0.5 - r, 0], look, { r: r, h: d - 2 * r, seg: 12 }, "90 0 0");
+    });
+    return g;
+  }
+
+  /* a leg that tapers towards the floor */
+  function leg(parent, pos, h, look, top, bottom) {
+    return cy(parent, pos, look, { h: h, rt: top || 0.026, rb: bottom || 0.016, seg: 12 });
+  }
+
+  /* =====================================================================
+     3. DESIGN A - mid-century: walnut, terracotta, cream, evening light
+     ===================================================================== */
+
+
+  /* 8. Lighting fixtures, room trim and small-scale details */
+  function detailGroup(parent, pos, rot) {
+    var group = document.createElement("a-entity"); group.setAttribute("position",P(pos));
+    if (rot) group.setAttribute("rotation",rot); parent.appendChild(group); return group;
+  }
+  function rod(g, a,b,r,c) {
+    var va=new THREE.Vector3().fromArray(a), vb=new THREE.Vector3().fromArray(b);
+    var delta=vb.clone().sub(va), mid=va.clone().lerp(vb,.5);
+    var e=cy(g,[mid.x,mid.y,mid.z],{c:c,shadow:false},{r:r,h:delta.length(),seg:10});
+    e.object3D.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize()); return e;
+  }
+  function ring(g,pos,r,w,col,rot) {
+    return mesh(g,"a-torus", {position:P(pos),radius:r,"radius-tubular":w,"segments-radial":10,"segments-tubular":36,rotation:rot}, {c:col,shadow:false});
+  }
+  function fixture(r,b) {
+    var g=detailGroup(r,[b?.62:-.55,0,b?-2.40:-2.18]);
+    if (!b) {
+      var brass="#A67D46", dark="#745032";
+      cy(g,[0,2.974,0],{c:dark},{r:.143,h:.045,seg:28});
+      cy(g,[0,2.943,0],{c:brass},{r:.108,h:.028,seg:28});
+      rod(g,[0,2.94,0],[0,2.55,0],.015,brass);
+      sp(g,[0,2.56,0],{c:brass},{r:.066});
+      var bulbs=[[-.46,2.48,.02],[.43,2.53,-.10],[-.09,2.44,-.38],[.18,2.40,.32],[-.38,2.62,.22]];
+      bulbs.forEach(function(q,i){
+        var elbow=[q[0]*.72,2.58+(.018*i),q[2]*.72];
+        rod(g,[0,2.56,0],elbow,.013,brass); rod(g,elbow,[q[0],q[1]+.062,q[2]],.012,brass);
+        cy(g,[q[0],q[1]+.068,q[2]],{c:dark},{r:.04,h:.032,seg:14});
+        sp(g,q,{c:"#FFE9C4",emissive:"#FFC784",ei:.57,shadow:false,
+          info:["Brass chandelier","Five opal globes on a branching brass frame cast a warm glow over the seating group."]},{r:.087,sw:20,sh:12});
+      });
+      mesh(g,"a-light", {type:"point",color:"#FFD39D",intensity:4.8,distance:7,decay:2,position:"0 2.31 0"},{});
+    } else {
+      cy(g,[0,2.972,0],{c:"#BCAC96"},{r:.121,h:.04,seg:24});
+      rod(g,[0,2.95,0],[0,2.67,0],.009,"#49443D");
+      cy(g,[0,2.55,0],{c:"#E4D5BB",emissive:"#FFD9A6",ei:.25,shadow:false,
+        info:["Paper pendant","A shallow ribbed drum pendant adds a soft pool of warm light without competing with the daylight."]}, {rt:.325,rb:.382,h:.29,seg:48});
+      for(var j=0;j<8;j++) ring(g,[0,2.414+j*.039,0],.377-j*.0075,.0055,"#BEAA8D","90 0 0");
+      cy(g,[0,2.403,0],{c:"#F5E7CC",emissive:"#FFE1AC",ei:.40,shadow:false},{r:.365,h:.014,seg:40});
+      mesh(g,"a-light", {type:"point",color:"#FFE3BC",intensity:3.2,distance:6,decay:2,position:"0 2.34 0"},{});
+    }
+  }
+  function trimRoom(r,b) {
+    var tone=b?"#BCAD96":"#9E7453", wall=b?"#EEE7DB":"#E8D4BB";
+    [-2.47,2.47].forEach(function(x){
+      var side=b?x<0:x>0;
+      [ [0,-2.65,2.67], [0,.93,2.47] ].forEach(function(v){
+        if(side) bx(r,[x,.045,v[1]],[.026,.09,v[2]],{c:tone,shadow:false});
+      });
+      if(!side) bx(r,[x,.045,-.91],[.027,.09,6.15],{c:tone,shadow:false});
+      bx(r,[x,2.955,-.91],[.035,.065,6.18],{c:wall,shadow:false});
+    });
+    bx(r,[0,.047,-3.90],[4.96,.094,.039],{c:tone,shadow:false});
+    bx(r,[0,2.95,-3.91],[4.96,.07,.041],{c:wall,shadow:false});
+    var door=detailGroup(r,[b?-2.414:2.414,0,-.8],b?"0 90 0":"0 -90 0");
+    var doorTex=b?"veneer":"walnut";
+    bx(door,[0,1.10,0],[.84,2.18,.046],{t:doorTex,r:"1 1", info:["Interior door","A full-height door with a framed threshold and a simple metal handle grounds the living room in a larger home."]});
+    bx(door,[0,2.21,.04],[.98,.076,.078],{c:tone});
+    [-.46,.46].forEach(function(x){bx(door,[x,1.10,.04],[.069,2.23,.081],{c:tone});});
+    if(!b) {
+      [-.48,.48].forEach(function(y){bx(door,[0,1.11+y,.03],[.68,.012,.018],{c:"#3E2B21"});});
+    }
+    cy(door,[.28,1.02,.065],{c:b?"#625F58":"#A77E46"},{r:.03,h:.027,seg:14},"90 0 0");
+    bx(door,[.21,1.021,.08],[.14,.022,.025],{c:b?"#625F58":"#A77E46"});
+  }
+  var contactTexture;
+  function contact(g,x,y,z,w,d,opacity,rot) {
+    if(!contactTexture) {
+      var c=canvasOf(128),ctx=c.getContext("2d"),grad=ctx.createRadialGradient(64,64,4,64,64,62);
+      grad.addColorStop(0,"rgba(39,24,17,.75)"); grad.addColorStop(.56,"rgba(39,24,17,.37)");
+      grad.addColorStop(1,"rgba(39,24,17,0)"); ctx.fillStyle=grad;ctx.fillRect(0,0,128,128);
+      contactTexture=toTexture(c);
+    }
+    var mat=new THREE.MeshBasicMaterial({map:contactTexture,transparent:true,opacity:opacity||.7,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
+    var m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),mat); m.rotation.set(-Math.PI/2,0,rot||0); m.position.set(x,y,z);m.renderOrder=1;
+    g.object3D.add(m);
+  }
+  function book(g,x,y,z,w,d,rot,col,opened) {
+    var e=detailGroup(g,[x,y,z],"0 "+rot+" 0");
+    bx(e,[0,.009,0],[w,.016,d],{c:col});
+    bx(e,[0,.019,0],[w-.016,.013,d-.018],{c:"#E9DFCB"});
+    if(opened){
+      [-1,1].forEach(function(k){
+        bx(e,[k*w*.24,.03,0],[w*.475,.009,d*.90],{c:"#F4EAD5"},"0 0 "+(k*4));
+        for(var j=0;j<6;j++) bx(e,[k*w*.24,.037,-d*.29+j*d*.096],[w*(.25+(j%3)*.045),.0016,.0031],{c:"#9E8C78",shadow:false});
+      });
+    } else bx(e,[0,.03,0],[w,.009,d],{c:col});
+  }
+  function potted(g,x,y,z,b) {
+    var t=detailGroup(g,[x,y,z]);
+    cy(t,[0,.066,0],{c:b?"#D8D1BF":"#A96B4D"},{rt:.067,rb:.052,h:.13,seg:20});
+    cy(t,[0,.127,0],{c:"#43372D"},{r:.059,h:.008,seg:20});
+    for(var i=0;i<6;i++) {
+      var a=i*2.4, q=[.105*Math.cos(a),.20+(i%3)*.048,.105*Math.sin(a)];
+      rod(t,[0,.13,0],q,.004,"#647251");
+      sp(t,q,{c:i%2?"#596E4D":"#789368"},{r:1,scale:".048 .012 .025",sw:10,sh:8},"0 "+(180-a/DEG)+" 19");
+    }
+  }
+  function basket(r,x,z,b) {
+    var g=detailGroup(r,[x,0,z]), col=b?"#AA9476":"#BE9260";
+    contact(g,0,.003,0,.57,.53,.60);
+    cy(g,[0,.162,0],{c:col},{rt:.213,rb:.173,h:.32,seg:32});
+    cy(g,[0,.322,0],{c:"#675445"},{r:.201,h:.009,seg:28});
+    for(var i=0;i<10;i++) ring(g,[0,.023+i*.031,0],.178+i*.0038,.005,i%2?"#CEAC7E":"#8A6B4B","90 0 0");
+    for(var j=0;j<14;j++) {
+      var k=j*Math.PI/7, sn=Math.sin(k),c=Math.cos(k);
+      rod(g,[.176*c,.02,.176*sn],[.212*c,.313,.212*sn],.004,"#8F7458");
+    }
+    ring(g,[0,.326,0],.213,.010,"#D0AE7E","90 0 0");
+    cushion(g,[.025,.318,-.016],[.23,.045,.165],{t:"linen",r:"2 1",tint:b?"#B1ABA1":"#B77358"},"0 26 0");
+  }
+  function piped(g,x,y,z,b) {
+    var box=detailGroup(g,[x,y,z],b?"-16 0 13":"-14 0 -13");
+    var body=b?"#B1AAA0":"#AB654D", pip=b?"#5D625C":"#E4CDB0";
+    bx(box,[0,0,0],[.327,.327,.14],{t:"linen",r:"2 2",tint:body});
+    var curve=new THREE.Shape(),a=.167,k=.046;
+    curve.moveTo(-a+k,-a); curve.lineTo(a-k,-a); curve.quadraticCurveTo(a,-a,a,-a+k);
+    curve.lineTo(a,a-k); curve.quadraticCurveTo(a,a,a-k,a);curve.lineTo(-a+k,a);
+    curve.quadraticCurveTo(-a,a,-a,a-k);curve.lineTo(-a,-a+k);curve.quadraticCurveTo(-a,-a,-a+k,-a);
+    var points=curve.getPoints(8).map(function(q){return new THREE.Vector3(q.x,q.y,.041);});
+    var tubular=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.slice(0,-1),true,"centripetal"),44,.006,6,true);
+    box.object3D.add(new THREE.Mesh(tubular,new THREE.MeshStandardMaterial({color:pip,roughness:.96})));
+  }
+  function decor(r,b,sofa,table,unit) {
+    fixture(r,b); trimRoom(r,b);
+    if(!b){
+      contact(r,-.55,.003,-3.32,2.57,1.03,.79);
+      contact(r,-.55,.027,-2.10,1.32,1.2,.8);
+      contact(r,2.19,.004,-2.55,.65,1.63,.69);
+      contact(r,1.86,.004,-3.3,.47,.47,.72);
+      contact(r,-2.12,.005,-3.35,.57,.52,.70);
+      book(table,.11,.455,.18,.41,.23,18,"#754936",true);
+      cy(table,[-.22,.456,.11],{c:"#846149"},{r:.134,h:.019,seg:26});
+      cy(table,[-.24,.492,.12],{c:"#DDC7AA"},{r:.036,h:.058,seg:18});
+      cy(table,[-.24,.526,.12],{c:"#E7CAA2"},{r:.008,h:.017,seg:8});
+      potted(unit,.45,.829,-.03,false);
+      book(unit,.07,.833,.00,.26,.17,-10,"#9E725A",false);
+      book(unit,.07,.871,.01,.22,.15,6,"#CDC2A7",false);
+      basket(r,1.86,-1.54,false);
+      piped(sofa,-.67,.665,-.082,false);
+      var clock=detailGroup(r,[1.16,2.17,-3.861],"90 0 0");
+      cy(clock,[0,0,0],{c:"#6A4930",info:["Wall clock","A small brass-rimmed clock echoes the round table and the opal chandelier globes."]},{r:.211,h:.039,seg:32});
+      cy(clock,[0,.026,0],{c:"#DDC8A5"},{r:.181,h:.012,seg:32});
+      for(var j=0;j<12;j++){var a=j*Math.PI/6; sp(clock,[Math.cos(a)*.144,.034,Math.sin(a)*.144],{c:"#5B4632"},{r:.010,sw:8,sh:6});}
+      rod(clock,[0,.039,0],[.062,.039,-.094],.007,"#463022");rod(clock,[0,.04,0],[-.065,.04,-.03],.009,"#463022");
+    }else{
+      contact(r,1.87,.045,-2.6,2.10,.98,.76,Math.PI/2);
+      contact(r,.60,.046,-2.5,.80,1.3,.76);
+      contact(r,.10,.004,-3.59,1.62,.58,.68);
+      contact(r,-2,.004,-3.4,.48,.43,.68);
+      contact(r,-2.08,.004,-1.75,.55,.48,.67);
+      contact(r,-.72,.004,-3.02,.69,.69,.73);
+      book(table,-.03,.402,-.24,.28,.27,-9,"#7F8475",true);
+      cy(table,[.14,.415,.315],{c:"#6E6C62"},{r:.103,h:.022,seg:23});
+      sp(table,[.14,.443,.316],{c:"#B4A592"},{r:.5,scale:".17 .065 .17",sw:18,sh:10});
+      potted(unit,.48,.455,-.015,true);
+      book(unit,-.11,.456,.012,.26,.18,0,"#B3A188",false);
+      book(unit,-.12,.495,.011,.24,.16,-5,"#69695D",false);
+      basket(r,-1.35,-3.63,true);
+      bx(r,[-1.23,1.75,-3.883],[.35,.49,.036],{t:"veneer",r:"1 1"});
+      bx(r,[-1.23,1.75,-3.856],[.29,.42,.018],{t:"printB",r:"1 1"});
+    }
+  }
+
+  var WALNUT = "#5B3A27", WALNUT_DARK = "#4A2E1E", BRASS = "#8C6A3F";
+  var CREAM = "#EFE6D5", TERRACOTTA = "#B5533C", TERRACOTTA_DEEP = "#8E3F2C";
+
+  function buildA() {
+    var r = roomA;
+    var FLOOR_Z = -0.91, D = 6.18;
+
+    /* shell */
+    bx(r, [0, -0.05, FLOOR_Z], [5, 0.1, D], { t: "terracotta", r: "5 5", shadow: "receive" });
+    bx(r, [0, 1.5, -4.03], [5, 3, 0.1], { t: "plaster", r: "3 2", shadow: "receive" });
+    bx(r, [-2.53, 1.5, FLOOR_Z], [0.1, 3, D], { t: "plaster", r: "3 2", shadow: "receive" });
+    bx(r, [2.53, 1.5, FLOOR_Z], [0.1, 3, D], { t: "plaster", r: "3 2", shadow: "receive" });
+    bx(r, [0, 3.03, FLOOR_Z], [5, 0.08, D], { c: "#F7F0E4", shadow: "receive" });
+
+    /* terracotta feature wall behind the sofa */
+    var accent = bx(r, [0, 1.5, -3.97], [3.6, 2.96, 0.06], { c: TERRACOTTA, shadow: "receive" });
+    accent.setAttribute("id", "accentA");
+
+    /* walnut slats on the right-hand wall */
+    for (var i = 0; i < 9; i++) {
+      bx(r, [2.46, 1.42, -3.35 + i * 0.19], [0.07, 2.5, 0.1], { t: "walnut", r: "1 4" });
+    }
+
+    /* window on the left wall, warm dusk outside */
+    var wx = -2.46, wz = -1.05;
+    bx(r, [wx + 0.04, 1.72, wz], [0.06, 1.9, 1.66], { t: "skyA", r: "1 1", glow: true, shadow: false });
+    bx(r, [wx + 0.02, 2.72, wz], [0.1, 0.09, 1.9], { t: "walnut", r: "2 1" });
+    bx(r, [wx + 0.02, 0.72, wz], [0.14, 0.1, 1.95], { t: "walnut", r: "2 1" });
+    bx(r, [wx + 0.02, 1.72, wz - 0.9], [0.1, 1.9, 0.08], { t: "walnut", r: "1 2" });
+    bx(r, [wx + 0.02, 1.72, wz + 0.9], [0.1, 1.9, 0.08], { t: "walnut", r: "1 2" });
+    bx(r, [wx + 0.06, 1.72, wz], [0.04, 1.9, 0.05], { c: WALNUT_DARK });
+    bx(r, [wx + 0.06, 1.72, wz], [0.04, 0.05, 1.7], { c: WALNUT_DARK });
+
+    /* linen curtains on a brass rod */
+    cy(r, [wx + 0.22, 2.86, wz], { c: BRASS }, { r: 0.018, h: 2.4, seg: 12 }, "90 0 0");
+    for (var s = -1; s <= 1; s += 2) {
+      bx(r, [wx + 0.2, 1.62, wz + s * 1.02], [0.06, 2.42, 0.5], { t: "linen", r: "1 3", tint: "#E4D6BC" });
+      bx(r, [wx + 0.26, 1.62, wz + s * 0.82], [0.05, 2.4, 0.18], { t: "linen", r: "1 3", tint: "#E4D6BC" });
+    }
+
+    /* ---------- sofa against the feature wall ---------- */
+    var sofa = document.createElement("a-entity");
+    sofa.setAttribute("position", "-0.55 0 -3.28");
+    r.appendChild(sofa);
+    var sofaInfo = { info: ["Sofa", "A three-seat walnut sofa with tapered legs and linen cushions. It sits against the terracotta wall so the warm colour frames it."] };
+    [[-0.92, -0.32], [0.92, -0.32], [-0.92, 0.32], [0.92, 0.32]].forEach(function (p) {
+      leg(sofa, [p[0], 0.13, p[1]], 0.26, { t: "walnut", r: "1 1" }, 0.03, 0.018);
+    });
+    bx(sofa, [0, 0.32, 0], [2.08, 0.16, 0.86], { c: "#4A3627" }, null);
+    bx(sofa, [0, 0.245, 0], [2.02, 0.03, 0.8], { c: "#3B2A1E" });
+    bx(sofa, [0, 0.66, -0.36], [2.08, 0.6, 0.12], { c: "#5B412C" }, "-7 0 0");
+    [-1, 1].forEach(function (sgn) {
+      bx(sofa, [sgn * 0.99, 0.6, 0], [0.13, 0.42, 0.86], { t: "walnut", r: "1 1" });
+      cy(sofa, [sgn * 0.99, 0.82, 0], { t: "walnut", r: "1 2" }, { r: 0.068, h: 0.86, seg: 16 }, "90 0 0");
+    });
+    cushion(sofa, [-0.5, 0.46, 0.05], [0.96, 0.16, 0.72], { t: "linen", r: "2 2", tint: "#EBDCBE" });
+    cushion(sofa, [0.5, 0.46, 0.05], [0.96, 0.16, 0.72], { t: "linen", r: "2 2", tint: "#EBDCBE" });
+    cushion(sofa, [-0.5, 0.74, -0.3], [0.93, 0.5, 0.17], { t: "linen", r: "2 2", tint: "#EBDCBE" }, "-11 0 0");
+    cushion(sofa, [0.5, 0.74, -0.3], [0.93, 0.5, 0.17], { t: "linen", r: "2 2", tint: "#EBDCBE" }, "-11 0 0");
+    cushion(sofa, [0.62, 0.66, -0.08], [0.42, 0.4, 0.14], { t: "kilim", r: "1 1" }, "-16 0 9");
+    mesh(sofa, "a-box", { position: P([0, 0.32, 0]), width: 2.08, height: 0.16, depth: 0.86 }, sofaInfo);
+
+    /* ---------- kilim rug ---------- */
+    bx(r, [-0.55, 0.012, -2.15], [3.2, 0.024, 2.3], {
+      t: "kilim", r: "1 1",
+      info: ["Rug", "A flat-weave kilim in terracotta and cream, with a woven border and diamond motifs. It defines the seating area and softens the tile floor."]
+    });
+
+    /* ---------- round coffee table with a book and a bowl ---------- */
+    var table = document.createElement("a-entity");
+    table.setAttribute("position", "-0.55 0 -2.1");
+    r.appendChild(table);
+    cy(table, [0, 0.42, 0], { t: "walnut", r: "1 1", info: ["Coffee table", "A round walnut table with a thick top and three splayed legs. It sits at the centre of the rug, an arm's length from the sofa."] }, { r: 0.56, h: 0.06, seg: 40 });
+    cy(table, [0, 0.36, 0], { t: "walnut", r: "1 1" }, { r: 0.5, h: 0.07, seg: 36 });
+    [0, 120, 240].forEach(function (deg) {
+      var a = deg * DEG;
+      leg(table, [Math.cos(a) * 0.4, 0.17, Math.sin(a) * 0.4], 0.34, { t: "walnut", r: "1 1" }, 0.028, 0.016);
+    });
+    bx(table, [0.14, 0.465, 0.06], [0.34, 0.035, 0.24], { c: TERRACOTTA_DEEP }, "0 18 0");
+    bx(table, [0.14, 0.487, 0.06], [0.3, 0.012, 0.21], { c: "#EFE6D5" }, "0 18 0");
+    sp(table, [-0.19, 0.47, -0.09], { c: "#E4D7C1" }, { r: 0.5, scale: "0.24 0.1 0.24", sw: 24, sh: 14 });
+    cy(table, [0.34, 0.5, -0.18], { c: "#C9BCA6" }, { rt: 0.045, rb: 0.06, h: 0.14, seg: 18 });
+    cy(table, [0.34, 0.62, -0.18], { c: "#4C5B43" }, { r: 0.006, h: 0.22, seg: 6 }, "12 0 6");
+
+    /* ---------- brass floor lamp ---------- */
+    var lamp = document.createElement("a-entity");
+    lamp.setAttribute("position", "1.86 0 -3.3");
+    r.appendChild(lamp);
+    cy(lamp, [0, 0.02, 0], { c: BRASS }, { r: 0.17, h: 0.04, seg: 28 });
+    cy(lamp, [0, 0.74, 0], { c: BRASS }, { r: 0.016, h: 1.4, seg: 14 });
+    cy(lamp, [0, 1.56, 0], {
+      c: "#F4E8D4", emissive: "#FFD9A0", ei: 0.9,
+      info: ["Floor lamp", "A brass floor lamp with a linen drum shade. It is the warm key light of this scheme: the point light sits inside the shade and casts the shadows across the room."]
+    }, { rt: 0.16, rb: 0.23, h: 0.3, seg: 28 });
+
+    /* ---------- fiddle-leaf fig ---------- */
+    var plant = document.createElement("a-entity");
+    plant.setAttribute("position", "-2.12 0 -3.35");
+    r.appendChild(plant);
+    cy(plant, [0, 0.17, 0], { c: TERRACOTTA_DEEP, info: ["Plant", "A fiddle-leaf fig in a terracotta pot softens the corner beside the sofa."] }, { rt: 0.2, rb: 0.15, h: 0.34, seg: 22 });
+    cy(plant, [0, 0.345, 0], { c: "#3A2A20" }, { r: 0.185, h: 0.02, seg: 20 });
+    cy(plant, [0, 0.72, 0], { c: "#4A3B2A" }, { r: 0.016, h: 0.8, seg: 8 });
+    for (var L = 0; L < 10; L++) {
+      var ang = L * 137 * DEG, rad = 0.12 + (L % 3) * 0.07, hy = 0.55 + L * 0.075;
+      sp(plant, [Math.cos(ang) * rad, hy, Math.sin(ang) * rad], { c: L % 2 ? "#3E5A3A" : "#4B6B45" },
+        { r: 0.5, scale: "0.17 0.03 0.26", sw: 14, sh: 10 }, "0 " + (L * 37) + " " + (18 + (L % 4) * 12));
+    }
+
+    /* ---------- sideboard on the slat wall ---------- */
+    var sb = document.createElement("a-entity");
+    sb.setAttribute("position", "2.2 0 -2.55");
+    sb.setAttribute("rotation", "0 -90 0");
+    r.appendChild(sb);
+    bx(sb, [0, 0.6, 0], [1.5, 0.46, 0.4], { t: "walnut", r: "3 1", info: ["Sideboard", "A walnut sideboard with two doors, standing on the slatted wall. It gives the room a place for books and ceramics, the way a real living room has."] });
+    [-0.36, 0.36].forEach(function (dx) {
+      bx(sb, [dx, 0.6, 0.2], [0.68, 0.4, 0.02], { c: WALNUT_DARK });
+      cy(sb, [dx, 0.6, 0.22], { c: BRASS }, { r: 0.014, h: 0.05, seg: 10 }, "90 0 0");
+    });
+    [[-0.62, -0.14], [0.62, -0.14], [-0.62, 0.14], [0.62, 0.14]].forEach(function (p) {
+      leg(sb, [p[0], 0.19, p[1]], 0.38, { t: "walnut", r: "1 1" }, 0.026, 0.014);
+    });
+    cy(sb, [-0.4, 0.95, 0], { c: "#DCD0BB" }, { rt: 0.09, rb: 0.07, h: 0.24, seg: 20 });
+    cy(sb, [-0.4, 1.14, 0], { c: "#4C5B43" }, { r: 0.005, h: 0.2, seg: 6 }, "10 0 12");
+    bx(sb, [0.35, 0.86, 0], [0.26, 0.04, 0.2], { c: "#8E3F2C" });
+    bx(sb, [0.35, 0.9, 0], [0.24, 0.035, 0.18], { c: "#E8DCC6" }, "0 8 0");
+
+    /* ---------- framed print above the sofa ---------- */
+    bx(r, [-0.55, 2.08, -3.9], [1.4, 1.0, 0.06], { t: "walnut", r: "2 1", info: ["Print", "A framed abstract print in terracotta and ochre, hung above the sofa. It repeats the colours of the rug and the wall."] });
+    bx(r, [-0.55, 2.08, -3.86], [1.24, 0.84, 0.02], { t: "printA", r: "1 1" });
+
+    decor(r,false,sofa,table,sb);
+    /* ---------- lights ---------- */
+    mesh(r, "a-light", { type: "ambient", color: "#FFE2C2", intensity: 0.55 }, { shadow: false });
+    mesh(r, "a-light", { type: "hemisphere", color: "#FFE9D2", "ground-color": "#6B4A34", intensity: 0.5 }, { shadow: false });
+    mesh(r, "a-light", {
+      type: "point", color: "#FFC98A", intensity: 5.0, distance: 7, decay: 2,
+      position: "1.86 1.54 -3.3", castShadow: true, shadowMapWidth: 1024, shadowMapHeight: 1024,
+      shadowBias: -0.0016, shadowRadius: 4.5
+    }, { shadow: false });
+    mesh(r, "a-light", { type: "directional", color: "#FFD3A6", intensity: 0.54, position: "-4 2.8 -1.2" }, { shadow: false });
+    mesh(r, "a-light", { type: "point", color: "#FFDCC0", intensity: 1.2, distance: 8, position: "0 2.45 -1.6" }, { shadow: false });
+  }
+
+  /* =====================================================================
+     4. DESIGN B - Japandi: light oak, off-white, charcoal, daylight
+     ===================================================================== */
+
+  var OAK = "#C8B190", OAK_DARK = "#A98F6C", CHARCOAL = "#3C4247", BONE = "#EDE7DA";
+
+  function buildB() {
+    var r = roomB;
+    var FLOOR_Z = -0.91, D = 6.18;
+
+    /* shell */
+    bx(r, [0, -0.05, FLOOR_Z], [5, 0.1, D], { t: "oak", r: "4 5", shadow: "receive" });
+    bx(r, [0, 1.5, -4.03], [5, 3, 0.1], { t: "plaster", r: "3 2", shadow: "receive" });
+    bx(r, [-2.53, 1.5, FLOOR_Z], [0.1, 3, D], { t: "plaster", r: "3 2", shadow: "receive" });
+    bx(r, [2.53, 1.5, FLOOR_Z], [0.1, 3, D], { t: "plaster", r: "3 2", shadow: "receive" });
+    bx(r, [0, 3.03, FLOOR_Z], [5, 0.08, D], { c: "#F8F5EE", shadow: "receive" });
+
+    /* charcoal feature panel behind the bench */
+    var accent = bx(r, [0.1, 1.5, -3.97], [2.7, 2.96, 0.06], { c: CHARCOAL, shadow: "receive" });
+    accent.setAttribute("id", "accentB");
+
+    /* oak slats on the left-hand wall */
+    for (var i = 0; i < 8; i++) {
+      bx(r, [-2.46, 1.4, -3.3 + i * 0.2], [0.07, 2.6, 0.09], { t: "veneer", r: "1 4" });
+    }
+
+    /* window on the right wall, bright daylight outside */
+    var wx = 2.46, wz = -1.0;
+    bx(r, [wx - 0.04, 1.7, wz], [0.06, 1.9, 1.72], { t: "skyB", r: "1 1", glow: true, shadow: false });
+    bx(r, [wx - 0.02, 2.7, wz], [0.1, 0.08, 1.94], { t: "veneer", r: "2 1" });
+    bx(r, [wx - 0.02, 0.7, wz], [0.14, 0.09, 1.98], { t: "veneer", r: "2 1" });
+    bx(r, [wx - 0.02, 1.7, wz - 0.93], [0.1, 1.9, 0.08], { t: "veneer", r: "1 2" });
+    bx(r, [wx - 0.02, 1.7, wz + 0.93], [0.1, 1.9, 0.08], { t: "veneer", r: "1 2" });
+    bx(r, [wx - 0.06, 1.7, wz], [0.04, 1.9, 0.05], { c: OAK_DARK });
+    bx(r, [wx - 0.06, 1.7, wz], [0.04, 0.05, 1.74], { c: OAK_DARK });
+
+    /* sheer curtains */
+    cy(r, [wx - 0.2, 2.84, wz], { c: "#B9B3A6" }, { r: 0.016, h: 2.5, seg: 12 }, "90 0 0");
+    for (var s = -1; s <= 1; s += 2) {
+      bx(r, [wx - 0.2, 1.6, wz + s * 1.05], [0.05, 2.46, 0.5], { t: "linen", r: "1 3" });
+    }
+
+    /* ---------- low platform sofa on the right wall ---------- */
+    var sofa = document.createElement("a-entity");
+    sofa.setAttribute("position", "1.85 0 -2.6");
+    sofa.setAttribute("rotation", "0 -90 0");
+    r.appendChild(sofa);
+    var sofaInfo = { info: ["Sofa", "A low oak platform sofa with smooth bone boucle upholstery, flat oak arms and a folded charcoal throw. Japandi furniture sits close to the floor, so the room reads calm and horizontal."] };
+    var OAKS = { t: "oakflat", r: "1 1" };
+    var OAKROLL = { c: "#C6AD8A" };
+    var BONEU = { t: "boucle", r: "2 2" };
+    var THROW = { t: "boucle", r: "4 4", tint: "#767B80" }, THROW2 = { t: "boucle", r: "4 4", tint: "#64696E" }, THROWR = { t: "boucle", r: "4 4", tint: "#7E8388" };
+
+    /* flat oak platform, kept at the same footprint */
+    bx(sofa, [0, 0.14, 0], [2.0, 0.28, 0.92], OAKS);
+    bx(sofa, [0, 0.283, 0.455], [1.98, 0.02, 0.02], OAKROLL, null);
+    /* low oak back rail */
+    bx(sofa, [0, 0.30, -0.37], [1.98, 0.32, 0.12], OAKS, "-6 0 0");
+    /* flat oak arms with a rounded top edge */
+    [-1, 1].forEach(function (sgn) {
+      bx(sofa, [sgn * 0.95, 0.40, 0.02], [0.09, 0.24, 0.9], OAKS);
+      cy(sofa, [sgn * 0.95, 0.52, 0.02], OAKROLL, { r: 0.045, h: 0.9, seg: 18 }, "90 0 0");
+    });
+
+    /* bone seat cushions: soft filled slabs that meet with a slight squish */
+    softbox(sofa, [-0.437, 0.365, 0.055], [0.87, 0.17, 0.74], BONEU);
+    softbox(sofa, [0.437, 0.365, 0.055], [0.87, 0.17, 0.74], BONEU);
+    /* back cushions: rounded, leaning back, touching at the middle */
+    softbox(sofa, [-0.45, 0.645, -0.285], [0.88, 0.40, 0.19], BONEU, "-12 -2 0");
+    softbox(sofa, [0.45, 0.645, -0.285], [0.88, 0.40, 0.19], BONEU, "-12 2 0");
+
+    /* a charcoal throw folded over the near seat edge, hanging a little */
+    var throwA = detailGroup(sofa, [0.58, 0.452, 0.24], "0 3 0");
+    softbox(throwA, [0, 0.021, 0], [0.34, 0.042, 0.44], THROW);
+    softbox(throwA, [0.006, 0.058, -0.014], [0.32, 0.036, 0.41], THROW2, "0 2 0");
+    bx(throwA, [0, -0.060, 0.212], [0.34, 0.14, 0.030], THROW2);
+    cy(throwA, [0, -0.128, 0.212], THROWR, { r: 0.015, h: 0.34, seg: 12 }, "0 0 90");
+
+    /* a second folded charcoal throw on the far seat cushion */
+    var throwB = detailGroup(sofa, [-0.60, 0.452, 0.08], "0 -6 0");
+    softbox(throwB, [0, 0.020, 0], [0.32, 0.040, 0.46], THROW);
+    softbox(throwB, [0.005, 0.056, -0.012], [0.30, 0.034, 0.43], THROW2, "0 -2 0");
+    mesh(sofa, "a-box", { position: P([0, 0.14, 0]), width: 2.0, height: 0.28, depth: 0.92 }, sofaInfo);
+
+    /* ---------- flat-weave rug ---------- */
+    bx(r, [0.7, 0.021, -2.6], [2.1, 0.042, 2.4], {
+      t: "flatweave", r: "1 1",
+      info: ["Rug", "A flat-weave wool rug in oatmeal with a charcoal band and a visible weave. It is deeper than the oak floor so the seating group sits on a defined area."]
+    });
+
+    /* ---------- low oak coffee table with a vase and a book ---------- */
+    var table = document.createElement("a-entity");
+    table.setAttribute("position", "0.6 0 -2.5");
+    r.appendChild(table);
+    bx(table, [0, 0.37, 0], [0.62, 0.06, 1.16], { t: "veneer", r: "1 2", info: ["Coffee table", "A low oak table with a thick slab top and square legs. The long side runs with the sofa, so it works from every seat."] });
+    [[-0.24, -0.5], [0.24, -0.5], [-0.24, 0.5], [0.24, 0.5]].forEach(function (p) {
+      bx(table, [p[0], 0.17, p[1]], [0.05, 0.34, 0.05], { t: "veneer", r: "1 1" });
+    });
+    cy(table, [0.02, 0.51, 0.2], { c: "#DED6C6" }, { rt: 0.055, rb: 0.075, h: 0.22, seg: 20 });
+    cy(table, [0.02, 0.68, 0.2], { c: "#5A6B4E" }, { r: 0.005, h: 0.3, seg: 6 }, "8 0 -10");
+    cy(table, [0.06, 0.66, 0.22], { c: "#5A6B4E" }, { r: 0.005, h: 0.26, seg: 6 }, "-14 0 18");
+    bx(table, [-0.12, 0.42, -0.28], [0.22, 0.035, 0.3], { c: "#8C8578" }, "0 10 0");
+
+    /* ---------- paper-shade floor lamp ---------- */
+    var lamp = document.createElement("a-entity");
+    lamp.setAttribute("position", "-2.0 0 -3.4");
+    r.appendChild(lamp);
+    cy(lamp, [0, 0.02, 0], { c: "#8C8578" }, { r: 0.16, h: 0.04, seg: 26 });
+    cy(lamp, [0, 0.72, 0], { c: "#9A9488" }, { r: 0.014, h: 1.38, seg: 12 });
+    cy(lamp, [0, 1.52, 0], {
+      c: "#F6F1E6", emissive: "#FFE0B0", ei: 0.7,
+      info: ["Floor lamp", "A paper-shade lamp on a slim stand. It is the only warm light in this scheme; the room is otherwise daylight with a paper pendant over the seating."]
+    }, { rt: 0.14, rb: 0.18, h: 0.34, seg: 26 });
+
+    /* ---------- snake plant ---------- */
+    var plant = document.createElement("a-entity");
+    plant.setAttribute("position", "-2.08 0 -1.75");
+    r.appendChild(plant);
+    cy(plant, [0, 0.16, 0], { c: "#D9D2C4", info: ["Plant", "A snake plant in a stoneware pot. It is tall and narrow, which suits a corner where a wide plant would block the walkway."] }, { rt: 0.19, rb: 0.15, h: 0.32, seg: 22 });
+    cy(plant, [0, 0.32, 0], { c: "#3A3630" }, { r: 0.175, h: 0.02, seg: 20 });
+    for (var L = 0; L < 9; L++) {
+      var a = L * 47 * DEG;
+      cy(plant, [Math.cos(a) * 0.06, 0.68 + (L % 3) * 0.06, Math.sin(a) * 0.06], { c: L % 2 ? "#4A5D45" : "#55684D" },
+        { rt: 0.004, rb: 0.05, h: 0.62 + (L % 4) * 0.1, seg: 8 }, (L * 13 % 14 - 7) + " " + (L * 29 % 40) + " " + (L * 17 % 12 - 6));
+    }
+
+    /* ---------- bench and print on the charcoal panel ---------- */
+    var bench = document.createElement("a-entity");
+    bench.setAttribute("position", "0.1 0 -3.6");
+    r.appendChild(bench);
+    bx(bench, [0, 0.42, 0], [1.45, 0.07, 0.38], { t: "veneer", r: "2 1", info: ["Bench", "A low oak bench under the print. It keeps the wall low and quiet instead of adding another upholstered piece."] });
+    [[-0.62, -0.13], [0.62, -0.13], [-0.62, 0.13], [0.62, 0.13]].forEach(function (p) {
+      bx(bench, [p[0], 0.2, p[1]], [0.05, 0.4, 0.05], { t: "veneer", r: "1 1" });
+    });
+    cy(bench, [0.35, 0.55, 0], { c: "#CFC6B4" }, { rt: 0.06, rb: 0.08, h: 0.19, seg: 18 });
+    bx(bench, [-0.35, 0.47, 0], [0.3, 0.03, 0.22], { c: "#8C8578" }, "0 -12 0");
+
+    mesh(r, "a-cylinder", {
+      position: P([-0.72, 0.11, -3.02]), radius: 0.3, height: 0.22, scale: "1 1 1", "segments-radial": 28,
+      class: "clickable",
+      "data-name": "Pouf", "data-info": "A round wool pouf for a third person to sit on, low enough to stay under the line of the bench."
+    }, { c: "#C6BBA4" });
+
+    bx(r, [0.1, 1.92, -3.9], [0.9, 1.16, 0.06], { c: CHARCOAL, info: ["Print", "A single-brush-line print in a charcoal frame, the dominant picture on the dark panel."] });
+    bx(r, [0.1, 1.92, -3.86], [0.76, 1.02, 0.02], { t: "printB", r: "1 1" });
+
+    decor(r,true,sofa,table,bench);
+    /* ---------- lights ---------- */
+    mesh(r, "a-light", { type: "ambient", color: "#EAF1F8", intensity: 0.6 }, { shadow: false });
+    mesh(r, "a-light", { type: "hemisphere", color: "#F4F8FC", "ground-color": "#B8B2A5", intensity: 0.65 }, { shadow: false });
+    mesh(r, "a-light", {
+      type: "directional", color: "#FFF8EC", intensity: 1.5, position: "5.5 4.2 -1.0",
+      castShadow: true, shadowMapWidth: 2048, shadowMapHeight: 2048, shadowBias: -0.0007, shadowRadius: 4,
+      shadowCameraLeft: -7, shadowCameraRight: 7, shadowCameraTop: 7, shadowCameraBottom: -7,
+      shadowCameraNear: 0.5, shadowCameraFar: 20
+    }, { shadow: false });
+    mesh(r, "a-light", { type: "point", color: "#FFD9A8", intensity: 5, distance: 6, position: "-2.0 1.5 -3.4" }, { shadow: false });
+  }
+
+  /* =====================================================================
+     5. THE CHAIR
+     The one object the sheet asks the visitor to change, so it stands in
+     the room as a real lounge chair rather than a slab.
+     ===================================================================== */
+
+  var chairEl = document.createElement("a-entity");
+  chairEl.setAttribute("id", "chair");
+
+  function buildChair() {
+    var c = chairEl;
+    contact(c,0,.004,0,.83,.78,.54);
+    [-.26,.26].forEach(function (x) { [-.24,.24].forEach(function (z) { contact(c,x,.005,z,.19,.16,.62); }); });
+    var info = ["Lounge chair", "The interactive chair. Use the swatches at the bottom left to change its fabric; it moves with each design so it always faces the seating group."];
+    [[-0.26, -0.24], [0.26, -0.24], [-0.26, 0.24], [0.26, 0.24]].forEach(function (p) {
+      leg(c, [p[0], 0.17, p[1]], 0.34, { t: "walnut", r: "1 1" }, 0.03, 0.016);
+    });
+    bx(c, [0, 0.35, 0], [0.64, 0.09, 0.6], { t: "walnut", r: "1 1" });
+    bx(c, [0, 0.66, -0.26], [0.64, 0.56, 0.08], { t: "walnut", r: "1 1" }, "-9 0 0");
+    [-1, 1].forEach(function (s) {
+      bx(c, [s * 0.3, 0.56, 0.02], [0.07, 0.07, 0.56], { t: "walnut", r: "1 1" });
+      bx(c, [s * 0.3, 0.46, 0.26], [0.06, 0.2, 0.06], { t: "walnut", r: "1 1" });
+    });
+    var seat = cushion(c, [0, 0.45, 0.02], [0.56, 0.13, 0.52], { c: "#B5533C", info: info });
+    var back = cushion(c, [0, 0.68, -0.19], [0.56, 0.46, 0.12], { c: "#B5533C" }, "-9 0 0");
+    [seat, back].forEach(function (g) {
+      g.setAttribute("class", "chairColor");
+      g.querySelectorAll("a-box").forEach(function (m) { m.setAttribute("class", "chairColor"); });
+    });
+  }
+
+  /* =====================================================================
+     6. TEXTURES ON THE MESHES
+     The tex component waits for the mesh, then hangs the matching canvas
+     texture on it. Cloned per surface so each one can repeat differently.
+     ===================================================================== */
+
+  AFRAME.registerComponent("tex", {
+    schema: { type: "string", default: "" },
+    init: function () {
+      this.apply = this.apply.bind(this);
+      this.el.addEventListener("object3dset", this.apply);
+    },
+    update: function () { this.apply(); },
+    apply: function () {
+      var spec = (this.data || "").split("|");
+      var base = TEX[spec[0]];
+      var m3 = this.el.getObject3D("mesh");
+      if (!base || !m3 || !m3.material) return;
+      var rep = (spec[1] || "1 1").split(" ");
+      var t = base.clone();
+      t.needsUpdate = true;
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.repeat.set(parseFloat(rep[0]) || 1, parseFloat(rep[1]) || 1);
+      var m = m3.material.clone();
+      m.map = t;
+      m.roughness = (spec[0] === "veneer" || spec[0] === "walnut") ? .69 : .94;
+      m.color = new THREE.Color("#ffffff");
+      if (spec[2] && spec[2].indexOf("tint:") === 0) {
+        m.color = new THREE.Color(spec[2].slice(5));
+      }
+      if (spec[2] === "glow") {
+        m.emissive = new THREE.Color("#ffffff");
+        m.emissiveMap = t;
+        m.emissiveIntensity = 0.34;
+      }
+      m.needsUpdate = true;
+      m3.material = m;
+    }
+  });
+
+  /* =====================================================================
+     7. WHAT THE BUTTONS DO
+     ===================================================================== */
+
+  var DESIGN = {
+    A: { chairPos: "1.35 0 -1.5", chairRot: "0 47 0", rigPos: "0.16 1.54 1.83", rigRot: "-2 3 0",
+         note: "Design A - mid-century: walnut, terracotta and cream, lit by a brass chandelier and floor lamp." },
+    B: { chairPos: "-1.45 0 -2.05", chairRot: "0 -74 0", rigPos: "-0.42 1.52 1.83", rigRot: "-1 -10 0",
+         note: "Design B - Japandi: light oak, bone and charcoal, daylight with a paper pendant over the seating." }
+  };
+  var DEFAULT_CHAIR = "#B5533C";
+  var DEFAULT_WALL = "#B5533C";
+  var currentDesign = "A";
+  var statusTimer = null;
+
+  function say(msg) {
+    statusEl.textContent = msg;
+    statusEl.style.display = msg ? "block" : "none";
+    if (statusTimer) clearTimeout(statusTimer);
+    if (msg) statusTimer = setTimeout(function () { statusEl.style.display = "none"; }, 4200);
+  }
+
+  window.setDesign = function (name) {
+    var d = DESIGN[name] || DESIGN.A;
+    currentDesign = name;
+    roomA.setAttribute("visible", name === "A");
+    roomB.setAttribute("visible", name === "B");
+    chairEl.setAttribute("position", d.chairPos);
+    chairEl.setAttribute("rotation", d.chairRot);
+    rigEl.setAttribute("position", d.rigPos);
+    rigEl.setAttribute("rotation", d.rigRot);
+    document.getElementById("btnA").classList.toggle("active", name === "A");
+    document.getElementById("btnB").classList.toggle("active", name === "B");
+    say(d.note);
+  };
+
+  window.setChair = function (color, btn) {
+    document.querySelectorAll(".chairColor").forEach(function (el) { el.setAttribute("color", color); });
+    if (btn) {
+      btn.parentNode.querySelectorAll(".sw").forEach(function (b) { b.classList.remove("active"); });
+      btn.classList.add("active");
+    }
+    say("Chair fabric changed.");
+  };
+
+  window.setWall = function (color, btn) {
+    ["accentA", "accentB"].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.setAttribute("color", color);
+    });
+    if (btn) {
+      btn.parentNode.querySelectorAll(".sw").forEach(function (b) { b.classList.remove("active"); });
+      btn.classList.add("active");
+    }
+    say("Feature wall changed.");
+  };
+
+  window.resetRoom = function () {
+    var chairBtn = document.querySelectorAll("#tools .group")[0].querySelectorAll(".sw")[0];
+    var wallBtn = document.querySelectorAll("#tools .group")[1].querySelectorAll(".sw")[0];
+    window.setChair(DEFAULT_CHAIR, chairBtn);
+    window.setWall(DEFAULT_WALL, wallBtn);
+    document.getElementById("accentB").setAttribute("color", CHARCOAL);
+    window.setDesign("A");
+    hideInfo();
+    say("Room reset: design A, original chair fabric and wall.");
+  };
+
+  function showInfo(name, text) {
+    document.getElementById("infoName").textContent = name || "";
+    document.getElementById("infoText").textContent = text || "";
+    infoEl.style.display = "block";
+  }
+
+  window.hideInfo = function () { infoEl.style.display = "none"; };
+
+  function wireClicks() {
+    var els = document.querySelectorAll(".clickable");
+    for (var i = 0; i < els.length; i++) {
+      els[i].addEventListener("click", function (evt) {
+        var el = evt.currentTarget;
+        showInfo(el.getAttribute("data-name"), el.getAttribute("data-info"));
+      });
+    }
+  }
+
+  /* =====================================================================
+     8. STEREOSCOPIC VIEW
+     One scene, two eye cameras. The renderer draws the left half of the
+     screen from cameraL and the right half from cameraR.
+     ===================================================================== */
+
+  var renderer = null, stereo = null, originalRender = null, size = null, vrActive = false;
+
+  function setupStereo() {
+    renderer = sceneEl.renderer;
+    if (!renderer) return;
+    size = new THREE.Vector2();
+    stereo = new THREE.StereoCamera();
+    stereo.eyeSep = 0.064;
+    stereo.aspect = 0.5;
+    originalRender = renderer.render.bind(renderer);
+
+    renderer.render = function (scene, camera) {
+      if (!vrActive) { originalRender(scene, camera); return; }
+      stereo.update(camera);
+      renderer.getSize(size);
+      var w = Math.floor(size.x / 2), h = size.y;
+      renderer.setScissorTest(true);
+      renderer.setViewport(0, 0, w, h);
+      renderer.setScissor(0, 0, w, h);
+      originalRender(scene, stereo.cameraL);
+      renderer.setViewport(w, 0, w, h);
+      renderer.setScissor(w, 0, w, h);
+      originalRender(scene, stereo.cameraR);
+      renderer.setScissorTest(false);
+      renderer.setViewport(0, 0, size.x, size.y);
+    };
+  }
+
+  if (sceneEl.hasLoaded) setupStereo();
+  else sceneEl.addEventListener("loaded", setupStereo);
+
+  /* =====================================================================
+     9. PHONE ORIENTATION
+     ===================================================================== */
+
+  var zee = new THREE.Vector3(0, 0, 1);
+  var euler = new THREE.Euler();
+  var q0 = new THREE.Quaternion();
+  var q1 = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5));
+  var reference = null, firstReading = true, listening = false, savedQuat = null;
+
+  function screenAngle() {
+    if (screen.orientation && typeof screen.orientation.angle === "number") return screen.orientation.angle;
+    return window.orientation || 0;
+  }
+
+  function onOrientation(event) {
+    if (event.alpha === null || event.beta === null || event.gamma === null) return;
+    var alpha = event.alpha || 0, beta = event.beta || 0, gamma = event.gamma || 0;
+    var orient = screenAngle() * DEG;
+    euler.set(beta * DEG, alpha * DEG, -gamma * DEG, "YXZ");
+    var q = new THREE.Quaternion().setFromEuler(euler);
+    q.multiply(q1);
+    q.multiply(q0.setFromAxisAngle(zee, -orient));
+    if (firstReading || !reference) { reference = q.clone(); firstReading = false; }
+    camEl.object3D.quaternion.copy(reference.clone().invert().multiply(q));
+  }
+
+  /* =====================================================================
+     10. VR BUTTONS
+     ===================================================================== */
+
+  window.enterVR = async function () {
+    if (!window.isSecureContext) {
+      say("Sensor permission needs the HTTPS link on GitHub Pages, not a local file.");
+      return;
+    }
+    if (typeof window.DeviceOrientationEvent === "undefined") {
+      say("This browser reports no motion sensor, so only the stereo view is available.");
+    }
+    if (typeof DeviceOrientationEvent !== "undefined" &&
+        typeof DeviceOrientationEvent.requestPermission === "function") {
+      try {
+        var answer = await DeviceOrientationEvent.requestPermission();
+        if (answer !== "granted") { say("Motion access was denied, so normal mode stays on."); return; }
+      } catch (err) {
+        say("Motion permission failed: " + err.message);
+        return;
+      }
+    }
+    if (!stereo) setupStereo();
+    savedQuat = camEl.object3D.quaternion.clone();
+    camEl.removeAttribute("look-controls");
+    camEl.removeAttribute("wasd-controls");
+    reference = null;
+    firstReading = true;
+    vrActive = true;
+    window.addEventListener("deviceorientation", onOrientation, true);
+    listening = true;
+    panelEl.classList.add("hidden");
+    toolsEl.classList.add("hidden");
+    infoEl.classList.add("hidden");
+    vrBar.style.display = "flex";
+    say("VR mode on. Hold the phone horizontally and use Recenter to set the view direction.");
+  };
+
+  window.recenter = function () {
+    reference = null;
+    firstReading = true;
+    say("View recentred.");
+  };
+
+  window.exitVR = function () {
+    vrActive = false;
+    if (listening) {
+      window.removeEventListener("deviceorientation", onOrientation, true);
+      listening = false;
+    }
+    if (savedQuat) camEl.object3D.quaternion.copy(savedQuat);
+    camEl.setAttribute("look-controls", "pointerLockEnabled: false");
+    camEl.setAttribute("wasd-controls", "acceleration: 16");
+    vrBar.style.display = "none";
+    panelEl.classList.remove("hidden");
+    toolsEl.classList.remove("hidden");
+    infoEl.classList.remove("hidden");
+    hideInfo();
+    say("");
+  };
+
+  /* =====================================================================
+     11. BUILD THE ROOMS
+     ===================================================================== */
+
+  makeTextures();
+  buildA();
+  buildB();
+  buildChair();
+  sceneEl.appendChild(chairEl);
+  wireClicks();
+  window.setDesign("A");
+  hideInfo();
+  setTimeout(function () { statusEl.style.display = "none"; }, 10);
+
+  /* small diagnostic hook for automated checks */
+  window.roomState = function () {
+    return {
+      design: currentDesign,
+      roomAVisible: roomA.getAttribute("visible"),
+      roomBVisible: roomB.getAttribute("visible"),
+      chairPos: chairEl.getAttribute("position"),
+      chairColor: (document.querySelector(".chairColor") || { getAttribute: function () { return null; } }).getAttribute("color"),
+      wallA: (document.getElementById("accentA") || { getAttribute: function () { return null; } }).getAttribute("color"),
+      meshes: sceneEl.querySelectorAll("a-box, a-cylinder, a-sphere, a-plane").length,
+      clickable: document.querySelectorAll(".clickable").length,
+      infoOpen: infoEl.style.display === "block"
+    };
+  };
+})();
+</script>
+</body>
+</html>
