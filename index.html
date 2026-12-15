@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>The Room - Interactive Interior - Week 08</title>
-<meta name="room-revision" content="4">
+<meta name="room-revision" content="5">
 <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #0c1014;
@@ -330,6 +330,32 @@
     noise(x, 512, 9000, 0.06);
     TEX.flatweave = toTexture(c);
 
+    /* bone boucle upholstery: looped pile, no directional banding */
+    c = canvasOf(256); x = c.getContext("2d");
+    x.fillStyle = "#EFE7D7"; x.fillRect(0, 0, 256, 256);
+    for (i = 0; i < 2200; i++) {
+      var px = Math.random() * 256, py = Math.random() * 256, pr = 1 + Math.random() * 2.4;
+      x.strokeStyle = Math.random() < 0.5 ? "rgba(255,252,243,.28)" : "rgba(166,152,130,.20)";
+      x.lineWidth = 0.8 + Math.random() * 1.0;
+      x.beginPath(); x.arc(px, py, pr, 0, 6.3); x.stroke();
+    }
+    noise(x, 256, 1400, 0.03);
+    TEX.boucle = toTexture(c);
+
+    /* flat oak for the sofa frame: clean lengthwise grain, no plank joints */
+    c = canvasOf(512); x = c.getContext("2d");
+    x.fillStyle = "#CAB18D"; x.fillRect(0, 0, 512, 512);
+    for (i = 0; i < 64; i++) {
+      y = Math.random() * 512;
+      x.strokeStyle = "rgba(128,99,64," + (0.03 + Math.random() * 0.07) + ")";
+      x.lineWidth = 0.7 + Math.random() * 1.1;
+      x.beginPath(); x.moveTo(0, y);
+      x.bezierCurveTo(170, y + (Math.random() - 0.5) * 6, 340, y + (Math.random() - 0.5) * 6, 512, y + (Math.random() - 0.5) * 4);
+      x.stroke();
+    }
+    noise(x, 512, 2800, 0.035);
+    TEX.oakflat = toTexture(c);
+
     /* plaster wall */
     c = canvasOf(256); x = c.getContext("2d");
     x.fillStyle = "#EFE7DA"; x.fillRect(0, 0, 256, 256);
@@ -463,6 +489,25 @@
     parent.appendChild(g);
     bx(g, [0, 0, 0], size, look);
     bx(g, [0, size[1] * 0.32, 0], [size[0] * 0.97, size[1] * 0.52, size[2] * 0.97], look);
+    return g;
+  }
+
+  /* an upholstered slab: a core box with rounded top edges and rounded
+     corners, so a cushion reads as filled fabric rather than a stacked box */
+  function softbox(parent, pos, size, look, rot) {
+    var g = detailGroup(parent, pos, rot);
+    var w = size[0], h = size[1], d = size[2];
+    var r = Math.min(h * 0.5, Math.min(w, d) * 0.22);
+    var core = h - r;
+    bx(g, [0, -r * 0.5, 0], [w - 2 * r, core, d - 2 * r], look);
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (k) {
+      cy(g, [k[0] * (w * 0.5 - r), -r * 0.5, k[1] * (d * 0.5 - r)], look, { r: r, h: core, seg: 12 });
+      sp(g, [k[0] * (w * 0.5 - r), h * 0.5 - r, k[1] * (d * 0.5 - r)], look, { r: r, sw: 10, sh: 8 });
+    });
+    [-1, 1].forEach(function (k) {
+      cy(g, [0, h * 0.5 - r, k * (d * 0.5 - r)], look, { r: r, h: w - 2 * r, seg: 12 }, "0 0 90");
+      cy(g, [k * (w * 0.5 - r), h * 0.5 - r, 0], look, { r: r, h: d - 2 * r, seg: 12 }, "90 0 0");
+    });
     return g;
   }
 
@@ -634,7 +679,6 @@
       book(unit,-.11,.456,.012,.26,.18,0,"#B3A188",false);
       book(unit,-.12,.495,.011,.24,.16,-5,"#69695D",false);
       basket(r,-1.35,-3.63,true);
-      piped(sofa,.04,.55,-.06,true);
       bx(r,[-1.23,1.75,-3.883],[.35,.49,.036],{t:"veneer",r:"1 1"});
       bx(r,[-1.23,1.75,-3.856],[.29,.42,.018],{t:"printB",r:"1 1"});
     }
@@ -830,19 +874,41 @@
     sofa.setAttribute("position", "1.85 0 -2.6");
     sofa.setAttribute("rotation", "0 -90 0");
     r.appendChild(sofa);
-    var sofaInfo = { info: ["Sofa", "A low oak platform sofa with a bone-coloured seat and a charcoal throw. Japandi furniture sits close to the floor, so the room reads calm and horizontal."] };
-    bx(sofa, [0, 0.14, 0], [2.0, 0.28, 0.92], { t: "veneer", r: "3 1" });
-    bx(sofa, [0, 0.3, -0.36], [2.0, 0.34, 0.14], { t: "veneer", r: "3 1" }, "-6 0 0");
+    var sofaInfo = { info: ["Sofa", "A low oak platform sofa with smooth bone boucle upholstery, flat oak arms and a folded charcoal throw. Japandi furniture sits close to the floor, so the room reads calm and horizontal."] };
+    var OAKS = { t: "oakflat", r: "1 1" };
+    var OAKROLL = { c: "#C6AD8A" };
+    var BONEU = { t: "boucle", r: "2 2" };
+    var THROW = { t: "boucle", r: "4 4", tint: "#767B80" }, THROW2 = { t: "boucle", r: "4 4", tint: "#64696E" }, THROWR = { t: "boucle", r: "4 4", tint: "#7E8388" };
+
+    /* flat oak platform, kept at the same footprint */
+    bx(sofa, [0, 0.14, 0], [2.0, 0.28, 0.92], OAKS);
+    bx(sofa, [0, 0.283, 0.455], [1.98, 0.02, 0.02], OAKROLL, null);
+    /* low oak back rail */
+    bx(sofa, [0, 0.30, -0.37], [1.98, 0.32, 0.12], OAKS, "-6 0 0");
+    /* flat oak arms with a rounded top edge */
     [-1, 1].forEach(function (sgn) {
-      bx(sofa, [sgn * 0.95, 0.34, 0.02], [0.1, 0.4, 0.9], { t: "veneer", r: "1 1" });
-      cy(sofa, [sgn * 0.95, 0.54, 0.02], { t: "veneer", r: "1 2" }, { r: 0.05, h: 0.9, seg: 14 }, "90 0 0");
+      bx(sofa, [sgn * 0.95, 0.40, 0.02], [0.09, 0.24, 0.9], OAKS);
+      cy(sofa, [sgn * 0.95, 0.52, 0.02], OAKROLL, { r: 0.045, h: 0.9, seg: 18 }, "90 0 0");
     });
-    cushion(sofa, [-0.48, 0.36, 0.05], [0.92, 0.18, 0.78], { t: "linen", r: "2 2", tint: "#F0EADD" });
-    cushion(sofa, [0.48, 0.36, 0.05], [0.92, 0.18, 0.78], { t: "linen", r: "2 2", tint: "#F0EADD" });
-    cushion(sofa, [-0.48, 0.62, -0.26], [0.9, 0.42, 0.17], { t: "linen", r: "2 2", tint: "#F0EADD" }, "-12 0 0");
-    cushion(sofa, [0.48, 0.62, -0.26], [0.9, 0.42, 0.17], { t: "linen", r: "2 2", tint: "#F0EADD" }, "-12 0 0");
-    cushion(sofa, [-0.62, 0.55, -0.06], [0.46, 0.4, 0.15], { t: "wool", r: "1 1" }, "-15 0 -9");
-    cushion(sofa, [0.66, 0.54, -0.06], [0.4, 0.36, 0.14], { c: "#3E423F" }, "-14 0 10");
+
+    /* bone seat cushions: soft filled slabs that meet with a slight squish */
+    softbox(sofa, [-0.437, 0.365, 0.055], [0.87, 0.17, 0.74], BONEU);
+    softbox(sofa, [0.437, 0.365, 0.055], [0.87, 0.17, 0.74], BONEU);
+    /* back cushions: rounded, leaning back, touching at the middle */
+    softbox(sofa, [-0.45, 0.645, -0.285], [0.88, 0.40, 0.19], BONEU, "-12 -2 0");
+    softbox(sofa, [0.45, 0.645, -0.285], [0.88, 0.40, 0.19], BONEU, "-12 2 0");
+
+    /* a charcoal throw folded over the near seat edge, hanging a little */
+    var throwA = detailGroup(sofa, [0.58, 0.452, 0.24], "0 3 0");
+    softbox(throwA, [0, 0.021, 0], [0.34, 0.042, 0.44], THROW);
+    softbox(throwA, [0.006, 0.058, -0.014], [0.32, 0.036, 0.41], THROW2, "0 2 0");
+    bx(throwA, [0, -0.060, 0.212], [0.34, 0.14, 0.030], THROW2);
+    cy(throwA, [0, -0.128, 0.212], THROWR, { r: 0.015, h: 0.34, seg: 12 }, "0 0 90");
+
+    /* a second folded charcoal throw on the far seat cushion */
+    var throwB = detailGroup(sofa, [-0.60, 0.452, 0.08], "0 -6 0");
+    softbox(throwB, [0, 0.020, 0], [0.32, 0.040, 0.46], THROW);
+    softbox(throwB, [0.005, 0.056, -0.012], [0.30, 0.034, 0.43], THROW2, "0 -2 0");
     mesh(sofa, "a-box", { position: P([0, 0.14, 0]), width: 2.0, height: 0.28, depth: 0.92 }, sofaInfo);
 
     /* ---------- flat-weave rug ---------- */
