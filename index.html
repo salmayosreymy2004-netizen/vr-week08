@@ -37,13 +37,111 @@
 
 <a-scene id="scene" renderer="antialias: true" background="color: #D9E8F0" vr-mode-ui="enabled: false">
 
-  <!-- room kept from the Week 06 / Assignment 04 work -->
+  <!-- room shell, kept from the Week 06 / Assignment 04 work -->
   <a-box id="floor" position="0 -0.05 -2" width="5" height="0.1" depth="4" color="#D8C2A8"></a-box>
   <a-box id="backWall" position="0 1.5 -4" width="5" height="3" depth="0.1" color="#7FA8B8"></a-box>
   <a-box position="-2.5 1.5 -2" width="0.1" height="3" depth="4" color="#C5D0C9"></a-box>
   <a-box position="2.5 1.5 -2" width="0.1" height="3" depth="4" color="#C5D0C9"></a-box>
 
-  <a-entity id="chair" position="0 0 -2">
+  <!-- ============ LAYOUT A: sofa on the back wall, warm evening light ============ -->
+  <a-entity id="layoutA">
+
+    <a-light type="ambient" color="#FFF1DE" intensity="1.25"></a-light>
+    <a-light type="point" color="#FFD79B" intensity="9" distance="9" position="2.15 1.6 -3.6"></a-light>
+
+    <!-- rug -->
+    <a-box position="-1.0 0.01 -2.6" width="2.4" height="0.02" depth="2.4" color="#9E7B62"></a-box>
+
+    <!-- sofa against the back wall, facing the viewer -->
+    <a-entity position="-1.0 0 -3.5">
+      <a-box position="0 0.22 0" width="1.9" height="0.34" depth="0.8" color="#6E7F8D"></a-box>
+      <a-box position="-0.45 0.46 0.03" width="0.84" height="0.14" depth="0.7" color="#7C8E9C"></a-box>
+      <a-box position="0.45 0.46 0.03" width="0.84" height="0.14" depth="0.7" color="#7C8E9C"></a-box>
+      <a-box position="0 0.72 -0.32" width="1.9" height="0.62" depth="0.16" color="#6E7F8D"></a-box>
+      <a-box position="-0.45 0.68 -0.22" width="0.8" height="0.4" depth="0.1" color="#7C8E9C"></a-box>
+      <a-box position="0.45 0.68 -0.22" width="0.8" height="0.4" depth="0.1" color="#7C8E9C"></a-box>
+      <a-box position="-0.87 0.42 0" width="0.16" height="0.56" depth="0.8" color="#5C6C79"></a-box>
+      <a-box position="0.87 0.42 0" width="0.16" height="0.56" depth="0.8" color="#5C6C79"></a-box>
+      <a-box position="-0.82 0.06 -0.3" width="0.07" height="0.12" depth="0.07" color="#2E3A45"></a-box>
+      <a-box position="0.82 0.06 -0.3" width="0.07" height="0.12" depth="0.07" color="#2E3A45"></a-box>
+      <a-box position="-0.82 0.06 0.3" width="0.07" height="0.12" depth="0.07" color="#2E3A45"></a-box>
+      <a-box position="0.82 0.06 0.3" width="0.07" height="0.12" depth="0.07" color="#2E3A45"></a-box>
+    </a-entity>
+
+    <!-- coffee table in front of the sofa -->
+    <a-box position="-1.0 0.42 -2.75" width="1.0" height="0.07" depth="0.6" color="#8A6A4F"></a-box>
+    <a-box position="-1.44 0.21 -2.75" width="0.06" height="0.42" depth="0.06" color="#6E5340"></a-box>
+    <a-box position="-0.56 0.21 -2.75" width="0.06" height="0.42" depth="0.06" color="#6E5340"></a-box>
+    <a-box position="-1.44 0.21 -2.99" width="0.06" height="0.42" depth="0.06" color="#6E5340"></a-box>
+    <a-box position="-0.56 0.21 -2.99" width="0.06" height="0.42" depth="0.06" color="#6E5340"></a-box>
+
+    <!-- floor lamp, front left corner -->
+    <a-cylinder position="2.15 0.02 -3.6" radius="0.16" height="0.04" color="#3A3F44"></a-cylinder>
+    <a-cylinder position="2.15 0.77 -3.6" radius="0.025" height="1.5" color="#3A3F44"></a-cylinder>
+    <a-cylinder position="2.15 1.62 -3.6" radius="0.2" height="0.26" color="#F2D7A8"
+                material="color: #F2D7A8; emissive: #F0C070; emissiveIntensity: 0.6"></a-cylinder>
+
+    <!-- framed art above the sofa -->
+    <a-box position="-1.0 2.1 -3.9" width="1.2" height="0.8" depth="0.06" color="#2F3439"></a-box>
+    <a-box position="-1.0 2.1 -3.85" width="1.05" height="0.65" depth="0.02" color="#B5533C"></a-box>
+    <a-box position="-1.0 1.88 -3.85" width="1.05" height="0.16" depth="0.02" color="#8E3F2C"></a-box>
+  </a-entity>
+
+  <!-- ============ LAYOUT B: sofa on the right wall, cool daylight ============ -->
+  <a-entity id="layoutB" visible="false">
+
+    <a-light type="ambient" color="#E9F1F8" intensity="1.7"></a-light>
+    <a-light type="directional" color="#EAF2F8" intensity="1.0" position="2 4 2"></a-light>
+
+    <!-- rug, on the right half -->
+    <a-box position="1.0 0.01 -2.5" width="2.6" height="0.02" depth="2.4" color="#A8B7A4"></a-box>
+
+    <!-- sofa against the right wall, facing into the room -->
+    <a-entity position="2.05 0 -2.7" rotation="0 -90 0">
+      <a-box position="0 0.22 0" width="1.9" height="0.34" depth="0.8" color="#7C6650"></a-box>
+      <a-box position="-0.45 0.46 0.03" width="0.84" height="0.14" depth="0.7" color="#8D7761"></a-box>
+      <a-box position="0.45 0.46 0.03" width="0.84" height="0.14" depth="0.7" color="#8D7761"></a-box>
+      <a-box position="0 0.72 -0.32" width="1.9" height="0.62" depth="0.16" color="#7C6650"></a-box>
+      <a-box position="-0.45 0.68 -0.22" width="0.8" height="0.4" depth="0.1" color="#8D7761"></a-box>
+      <a-box position="0.45 0.68 -0.22" width="0.8" height="0.4" depth="0.1" color="#8D7761"></a-box>
+      <a-box position="-0.87 0.42 0" width="0.16" height="0.56" depth="0.8" color="#6A5642"></a-box>
+      <a-box position="0.87 0.42 0" width="0.16" height="0.56" depth="0.8" color="#6A5642"></a-box>
+      <a-box position="-0.82 0.06 -0.3" width="0.07" height="0.12" depth="0.07" color="#2E3A45"></a-box>
+      <a-box position="0.82 0.06 -0.3" width="0.07" height="0.12" depth="0.07" color="#2E3A45"></a-box>
+      <a-box position="-0.82 0.06 0.3" width="0.07" height="0.12" depth="0.07" color="#2E3A45"></a-box>
+      <a-box position="0.82 0.06 0.3" width="0.07" height="0.12" depth="0.07" color="#2E3A45"></a-box>
+    </a-entity>
+
+    <!-- coffee table in front of the sofa -->
+    <a-box position="0.95 0.42 -2.75" width="1.2" height="0.07" depth="0.6" color="#6E5340"></a-box>
+    <a-box position="0.41 0.21 -2.75" width="0.06" height="0.42" depth="0.06" color="#5A4335"></a-box>
+    <a-box position="1.49 0.21 -2.75" width="0.06" height="0.42" depth="0.06" color="#5A4335"></a-box>
+    <a-box position="0.41 0.21 -2.99" width="0.06" height="0.42" depth="0.06" color="#5A4335"></a-box>
+    <a-box position="1.49 0.21 -2.99" width="0.06" height="0.42" depth="0.06" color="#5A4335"></a-box>
+
+    <!-- low shelf on the left wall -->
+    <a-entity position="-2.32 0 -2.6" rotation="0 90 0">
+      <a-box position="0 0.57 -0.14" width="1.4" height="1.14" depth="0.03" color="#6E5340"></a-box>
+      <a-box position="-0.68 0.57 0" width="0.04" height="1.14" depth="0.3" color="#5A4335"></a-box>
+      <a-box position="0.68 0.57 0" width="0.04" height="1.14" depth="0.3" color="#5A4335"></a-box>
+      <a-box position="0 0.36 0" width="1.4" height="0.04" depth="0.3" color="#5A4335"></a-box>
+      <a-box position="0 0.76 0" width="1.4" height="0.04" depth="0.3" color="#5A4335"></a-box>
+      <a-box position="0 1.12 0" width="1.4" height="0.04" depth="0.3" color="#5A4335"></a-box>
+    </a-entity>
+
+    <!-- floor lamp, back left corner -->
+    <a-cylinder position="-2.2 0.02 -3.5" radius="0.16" height="0.04" color="#3A3F44"></a-cylinder>
+    <a-cylinder position="-2.2 0.77 -3.5" radius="0.025" height="1.5" color="#3A3F44"></a-cylinder>
+    <a-cylinder position="-2.2 1.62 -3.5" radius="0.2" height="0.26" color="#EDE3D2"></a-cylinder>
+
+    <!-- framed art on the back wall -->
+    <a-box position="-0.4 1.95 -3.9" width="1.1" height="0.75" depth="0.06" color="#3A3F44"></a-box>
+    <a-box position="-0.4 1.95 -3.85" width="0.95" height="0.6" depth="0.02" color="#CBB9A0"></a-box>
+    <a-box position="-0.4 1.79 -3.85" width="0.95" height="0.18" depth="0.02" color="#8FA08C"></a-box>
+  </a-entity>
+
+  <!-- ============ the interactive chair (colour buttons and Layout buttons act on it) ============ -->
+  <a-entity id="chair" position="0 0 -1.5">
     <a-box class="chairColor" position="0 0.5 0" width="1" height="0.1" depth="1" color="#2E4057"></a-box>
     <a-box class="chairColor" position="0 1 -0.45" width="1" height="1" depth="0.1" color="#2E4057"></a-box>
     <a-box position="-0.4 0.25 -0.4" width="0.1" height="0.5" depth="0.1" color="#243244"></a-box>
@@ -52,16 +150,16 @@
     <a-box position="0.4 0.25 0.4" width="0.1" height="0.5" depth="0.1" color="#243244"></a-box>
   </a-entity>
 
-  <a-camera id="cam" position="0 1.6 0" look-controls wasd-controls="acceleration: 18"></a-camera>
+  <a-camera id="cam" position="0 1.6 0.6" look-controls wasd-controls="acceleration: 18"></a-camera>
 
 </a-scene>
 
 <div id="design">
   <h1>Interactive Room</h1>
+  <button onclick="moveChair(1.1)"><span class="ico">&#8594;</span>Layout A</button>
+  <button onclick="moveChair(-1.1)"><span class="ico">&#8592;</span>Layout B</button>
   <button onclick="color('#C0392B')"><span class="dot" style="background:#C0392B"></span>Red Chair</button>
   <button onclick="color('#2C5F8A')"><span class="dot" style="background:#2C5F8A"></span>Blue Chair</button>
-  <button onclick="moveChair(-1.2)"><span class="ico">&#8592;</span>Layout A</button>
-  <button onclick="moveChair(1.2)"><span class="ico">&#8594;</span>Layout B</button>
   <button onclick="wall('#D8C2A8')"><span class="dot" style="background:#D8C2A8"></span>Beige Wall</button>
   <button onclick="wall('#7FA88A')"><span class="dot" style="background:#7FA88A"></span>Green Wall</button>
   <button onclick="resetRoom()"><span class="ico">&#8635;</span>Reset</button>
@@ -86,12 +184,16 @@
   var camEl = document.getElementById("cam");
   var chairEl = document.getElementById("chair");
   var wallEl = document.getElementById("backWall");
+  var layoutA = document.getElementById("layoutA");
+  var layoutB = document.getElementById("layoutB");
   var designPanel = document.getElementById("design");
   var vrBar = document.getElementById("vrbar");
   var statusEl = document.getElementById("status");
 
-  // the room as it loads: navy chair, centred, teal back wall
-  var ORIGINAL = { chair: "#2E4057", x: 0, wall: "#7FA8B8" };
+  var CHAIR_Z = -1.9;
+
+  // the room as it loads: layout A, navy chair in the centre, teal back wall
+  var ORIGINAL = { chair: "#2E4057", x: 0, wall: "#7FA8B8", layout: "A" };
 
   function say(msg) {
     statusEl.textContent = msg || "";
@@ -100,14 +202,24 @@
 
   /* ---------- design controls ---------- */
 
+  // every object with the chairColor class (seat and backrest) changes colour
   window.color = function (c) {
     document.querySelectorAll(".chairColor").forEach(function (el) {
       el.setAttribute("color", c);
     });
   };
 
+  // show one of the two furniture arrangements and its lighting
+  function setLayout(name) {
+    layoutA.setAttribute("visible", name === "A");
+    layoutB.setAttribute("visible", name === "B");
+  }
+
+  // Layout A and Layout B move the chair on X and switch the whole arrangement
   window.moveChair = function (x) {
-    chairEl.setAttribute("position", { x: x, y: 0, z: -2 });
+    chairEl.setAttribute("position", { x: x, y: 0, z: CHAIR_Z });
+    setLayout(x > 0 ? "A" : "B");
+    say(x > 0 ? "Layout A: sofa on the back wall, warm lamp light." : "Layout B: sofa on the right wall, cool daylight.");
   };
 
   window.wall = function (c) {
@@ -118,7 +230,8 @@
     window.color(ORIGINAL.chair);
     window.moveChair(ORIGINAL.x);
     window.wall(ORIGINAL.wall);
-    say("Room reset: original chair colour, centred position and wall.");
+    setLayout(ORIGINAL.layout);
+    say("Room reset: layout A, original chair colour and wall.");
   };
 
   /* ---------- stereoscopic rendering ---------- */
